@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI-Powered Li-Ion Battery Diagnostic & Dry-Discharging System | Digital Twin</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+    :root {
+      --bg-chassis: #090d16;
+      --bg-panel: #111827;
+      --bg-card: #161f33;
+      --border-subtle: #243049;
+      --accent-cyan: #06b6d4;
+      --accent-emerald: #10b981;
+      --accent-amber: #f59e0b;
+      --accent-crimson: #ef4444;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-chassis);
+      color: #e2e8f0;
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Industrial Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b1120;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+
+    /* Emergency Stop Button Realistic Bezel */
+    .estop-btn {
+      background: radial-gradient(circle at 35% 35%, #ff4d4d, #dc2626 65%, #991b1b 100%);
+      box-shadow: 0 5px 0 #7f1d1d, 0 8px 15px rgba(220, 38, 38, 0.45), inset 0 2px 3px rgba(255,255,255,0.4);
+      transition: all 0.12s ease;
+    }
+    .estop-btn:active, .estop-btn.engaged {
+      transform: translateY(4px);
+      box-shadow: 0 1px 0 #7f1d1d, 0 2px 6px rgba(220, 38, 38, 0.7), inset 0 2px 6px rgba(0,0,0,0.6);
+    }
+
+    /* Pulse Animations */
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); opacity: 0.85; }
+      50% { transform: scale(1.04); opacity: 0.45; }
+      100% { transform: scale(0.95); opacity: 0.85; }
+    }
+    .animate-pulse-slow {
+      animation: pulse-ring 2.4s infinite ease-in-out;
+    }
+
+    @keyframes data-flow {
+      to { stroke-dashoffset: -24; }
+    }
+    .flow-line {
+      stroke-dasharray: 6 6;
+      animation: data-flow 1s linear infinite;
+    }
+
+    .hmi-screen-bezel {
+      background: linear-gradient(145deg, #1e293b, #0f172a);
+      border: 3px solid #334155;
+      box-shadow: inset 0 0 24px rgba(0,0,0,0.85), 0 10px 30px rgba(0,0,0,0.6);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- TOP INDUSTRIAL HEADER BAR -->
+  <header class="bg-slate-950/90 border-b border-slate-800 px-4 py-3 sticky top-0 z-40 backdrop-blur-md">
+    <div class="max-w-[1600px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shadow-inner">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">
+              AI-POWERED Li-ION iPHONE BATTERY DIAGNOSTIC & DRY-DISCHARGING SYSTEM
+            </h1>
+            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/50">
+              30-CH BENCHTOP WORKSTATION
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">
+            Envirocycle Philippines Inc. Pre-Treatment Prototype • STI College Calamba (BS Computer Engineering)
+          </p>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS & GLOBAL TELEMETRY STATUS -->
+      <div class="flex items-center gap-2 sm:gap-4 flex-wrap">
+        <nav class="flex bg-slate-900 p-1 rounded-lg border border-slate-800" id="main-tabs">
+          <button onclick="switchMainView('workstation')" id="tab-workstation" class="px-3 py-1.5 rounded-md text-xs font-semibold transition bg-cyan-600 text-white shadow">
+            3D CAD & HMI Simulator
+          </button>
+          <button onclick="switchMainView('architecture')" id="tab-architecture" class="px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-white">
+            Dual-Tier Architecture (Fig. 5)
+          </button>
+          <button onclick="switchMainView('database')" id="tab-database" class="px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-white flex items-center gap-1.5">
+            <span>SQLite & 4G SMS Logs</span>
+            <span id="sms-badge" class="px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-mono text-[10px]">0</span>
+          </button>
+        </nav>
+
+        <!-- UART HEARTBEAT & PSU STATUS PILLS -->
+        <div class="hidden xl:flex items-center gap-2 text-[11px] font-mono">
+          <div id="uart-pill" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-700/50 text-emerald-300">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span>UART 115200: OK</span>
+          </div>
+          <div id="pdu-pill" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-900 border border-slate-700 text-slate-300">
+            <span class="w-2 h-2 rounded-full bg-cyan-400"></span>
+            <span>PDU 24V/12V/5V: ON</span>
+          </div>
+        </div>
+
+        <!-- HARDWARE EMERGENCY STOP BUTTON -->
+        <div class="flex items-center gap-2 pl-2 border-l border-slate-800">
+          <div class="text-right hidden sm:block">
+            <div class="text-[10px] font-mono font-bold text-red-400 leading-tight">NC E-STOP</div>
+            <div id="estop-status-text" class="text-[10px] font-mono text-slate-400">ARMED</div>
+          </div>
+          <button onclick="toggleEmergencyStop()" id="estop-button" title="Normally-Closed Emergency Stop Loop" class="estop-btn w-10 h-10 rounded-full border-2 border-yellow-400 flex items-center justify-center text-[9px] font-black text-white tracking-tighter cursor-pointer select-none">
+            STOP
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- EMERGENCY STOP / WATCHDOG BANNER -->
+  <div id="safety-alert-banner" class="hidden bg-red-950/90 border-b border-red-500 px-4 py-2.5 text-red-100">
+    <div class="max-w-[1600px] mx-auto flex items-center justify-between gap-4">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+        <svg class="w-5 h-5 text-red-400 shrink-0 animate-bounce" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+        </svg>
+        <span id="safety-alert-message">EMERGENCY STOP ENGAGED: All 30 IRLZ44N MOSFET channels isolated immediately.</span>
+      </div>
+      <button onclick="resetSafetyTrip()" class="px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shrink-0 transition">
+        Reset Safety Interlock
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 1: MAIN WORKSTATION (3D CAD DIGITAL TWIN + 7" PYQT5 HMI + 6 STEPS) -->
+  <!-- ===================================================================== -->
+  <main id="view-workstation" class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 flex flex-col gap-4">
+
+    <!-- 6-STEP OPERATIONAL WORKFLOW STEPPER BAR (FIGURE 4) -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Figure 4. 6-Stage Operational Process Workflow</span>
+          <span id="batch-id-label" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">BATCH #ENV-2026-01</span>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="runFullAutoSequence()" id="btn-auto-run" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+            <span>Auto-Run Full 6-Step Sequence</span>
+          </button>
+          <select id="sim-speed-select" onchange="updateSimSpeed(this.value)" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2 py-1.5 text-slate-200 font-mono">
+            <option value="1">Speed: 1x (Real-Time Demo)</option>
+            <option value="5" selected>Speed: 5x (Accelerated)</option>
+            <option value="15">Speed: 15x (Fast Batch)</option>
+          </select>
+          <button onclick="resetBatch()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-medium transition cursor-pointer">
+            Reset / Unload Matrix
+          </button>
+        </div>
+      </div>
+
+      <!-- 6 INTERACTIVE STAGE CARDS -->
+      <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-2" id="workflow-steps-container">
+        <!-- Step 1 -->
+        <button onclick="executeStep(1)" id="step-card-1" class="step-card text-left p-2.5 rounded-lg border border-slate-700/80 bg-slate-950/70 hover:border-cyan-500/60 transition flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-mono font-bold text-cyan-400">STEP 01</span>
+            <span id="step-status-1" class="w-2 h-2 rounded-full bg-slate-600"></span>
+          </div>
+          <div class="text-xs font-semibold text-white leading-snug">Manual Loading & Clipping</div>
+          <div class="text-[10px] text-slate-400 mt-1">5×6 Matrix & Copper Clips</div>
+        </button>
+
+        <!-- Step 2 -->
+        <button onclick="executeStep(2)" id="step-card-2" class="step-card text-left p-2.5 rounded-lg border border-slate-700/80 bg-slate-950/70 hover:border-cyan-500/60 transition flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-mono font-bold text-cyan-400">STEP 02</span>
+            <span id="step-status-2" class="w-2 h-2 rounded-full bg-slate-600"></span>
+          </div>
+          <div class="text-xs font-semibold text-white leading-snug">Single-Shot Vision Inspection</div>
+          <div class="text-[10px] text-slate-400 mt-1">RPi Cam 3 + 45° Mirror CNN</div>
+        </button>
+
+        <!-- Step 3 -->
+        <button onclick="executeStep(3)" id="step-card-3" class="step-card text-left p-2.5 rounded-lg border border-slate-700/80 bg-slate-950/70 hover:border-cyan-500/60 transition flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-mono font-bold text-cyan-400">STEP 03</span>
+            <span id="step-status-3" class="w-2 h-2 rounded-full bg-slate-600"></span>
+          </div>
+          <div class="text-xs font-semibold text-white leading-snug">Electrical Diagnostics</div>
+          <div class="text-[10px] text-slate-400 mt-1">ADS1115 OCV & Load-Step IR</div>
+        </button>
+
+        <!-- Step 4 -->
+        <button onclick="executeStep(4)" id="step-card-4" class="step-card text-left p-2.5 rounded-lg border border-slate-700/80 bg-slate-950/70 hover:border-cyan-500/60 transition flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-mono font-bold text-cyan-400">STEP 04</span>
+            <span id="step-status-4" class="w-2 h-2 rounded-full bg-slate-600"></span>
+          </div>
+          <div class="text-xs font-semibold text-white leading-snug">30-Ch Dry-Discharging</div>
+          <div class="text-[10px] text-slate-400 mt-1">IRLZ44N MOSFET & 2.5Ω 50W</div>
+        </button>
+
+        <!-- Step 5 -->
+        <button onclick="executeStep(5)" id="step-card-5" class="step-card text-left p-2.5 rounded-lg border border-slate-700/80 bg-slate-950/70 hover:border-cyan-500/60 transition flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-mono font-bold text-cyan-400">STEP 05</span>
+            <span id="step-status-5" class="w-2 h-2 rounded-full bg-slate-600"></span>
+          </div>
+          <div class="text-xs font-semibold text-white leading-snug">Active Rebound Control</div>
+          <div class="text-[10px] text-slate-400 mt-1">Reverse Voltage Mode PWM &lt;0.5V</div>
+        </button>
+
+        <!-- Step 6 -->
+        <button onclick="executeStep(6)" id="step-card-6" class="step-card text-left p-2.5 rounded-lg border border-slate-700/80 bg-slate-950/70 hover:border-cyan-500/60 transition flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[10px] font-mono font-bold text-cyan-400">STEP 06</span>
+            <span id="step-status-6" class="w-2 h-2 rounded-full bg-slate-600"></span>
+          </div>
+          <div class="text-xs font-semibold text-white leading-snug">4G SMS & SQLite Telemetry</div>
+          <div class="text-[10px] text-slate-400 mt-1">SIM7600 Alert & DB Audit</div>
+        </button>
+      </div>
+
+      <!-- STEP CONTEXT EXPLANATION BAR -->
+      <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 text-slate-300">
+          <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[11px] font-semibold" id="active-step-badge">READY</span>
+          <span id="active-step-description">Click <strong>Step 01: Manual Loading</strong> or <strong>Auto-Run Full 6-Step Sequence</strong> to simulate a batch of 30 spent iPhone batteries.</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="simulateWatchdogDrop()" class="px-2.5 py-1 rounded bg-amber-950/80 hover:bg-amber-900 border border-amber-700/60 text-amber-300 text-[11px] font-mono transition cursor-pointer" title="Simulate Raspberry Pi crash / UART link loss (>2s cutoff)">
+            Test 2s UART Watchdog
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN SPLIT WORKSPACE: LEFT = 3D CAD WORKSTATION | RIGHT = 7-INCH PYQT5 TOUCHSCREEN HMI -->
+    <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+
+      <!-- LEFT COLUMN (6 COLS): INTERACTIVE 3D ISOMETRIC CAD MODEL (FIGURE 3) -->
+      <section class="xl:col-span-6 bg-slate-900/90 border border-slate-800 rounded-xl flex flex-col overflow-hidden shadow-xl">
+        <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950/50">
+          <div>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
+              <span>Figure 3. 3D CAD Digital Twin (Solid Edge Assembly)</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">Drag to orbit • Scroll to zoom • Click any battery in the 5×6 matrix to inspect</p>
+          </div>
+          <!-- Camera Preset Buttons -->
+          <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800 text-[11px]">
+            <button onclick="setCameraPreset('iso')" class="px-2 py-1 rounded bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white transition">Isometric</button>
+            <button onclick="setCameraPreset('top')" class="px-2 py-1 rounded hover:bg-cyan-600 text-slate-300 hover:text-white transition">Vision Arch</button>
+            <button onclick="setCameraPreset('matrix')" class="px-2 py-1 rounded hover:bg-cyan-600 text-slate-300 hover:text-white transition">5×6 Matrix</button>
+            <button onclick="setCameraPreset('lower')" class="px-2 py-1 rounded hover:bg-cyan-600 text-slate-300 hover:text-white transition">Load Bank</button>
+          </div>
+        </div>
+
+        <!-- 3D CANVAS CONTAINER -->
+        <div class="relative flex-1 min-h-[420px] sm:min-h-[480px] bg-gradient-to-b from-slate-950 to-slate-900" id="cad-canvas-container">
+          <canvas id="cad-canvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+          <!-- FLOATING CAD OVERLAY TELEMETRY BADGES -->
+          <div class="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none">
+            <div class="bg-slate-950/85 backdrop-blur border border-slate-800 px-2.5 py-1.5 rounded-lg text-[10px] font-mono space-y-0.5">
+              <div class="text-cyan-400 font-bold">ENCLOSURE & CONTAINMENT</div>
+              <div class="text-slate-300">• 2020 T-Slot Aluminum Extrusion Frame</div>
+              <div class="text-slate-300">• 3mm Polycarbonate Blast Shield + Fume Duct</div>
+              <div class="text-slate-300">• Metal Fire Barriers (30 Isolated Bays)</div>
+            </div>
+            <div id="vision-flash-badge" class="hidden bg-cyan-950/90 border border-cyan-400 px-2.5 py-1 rounded-lg text-[11px] font-mono text-cyan-200 shadow-lg">
+              📸 RPi Cam 3 + 45° Mirror: Capturing 5×6 Matrix...
+            </div>
+          </div>
+
+          <!-- FLOATING HARDWARE STATUS BOTTOM-LEFT -->
+          <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="bg-slate-950/85 backdrop-blur border border-slate-800 px-2.5 py-1.5 rounded-lg text-[10px] font-mono flex items-center gap-3">
+              <span class="flex items-center gap-1.5">
+                <span id="fan-indicator-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span id="fan-rpm-label" class="text-slate-300">12V Cooling & Fume Fans: STANDBY</span>
+              </span>
+              <span class="text-slate-600">|</span>
+              <span id="heatsink-temp-label" class="text-slate-300">Heatsink: 28.4°C</span>
+            </div>
+
+            <!-- Interactive Cutaway Toggle -->
+            <button onclick="toggleBlastShield()" id="btn-toggle-shield" class="pointer-events-auto px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-700 text-[11px] font-mono text-cyan-300 shadow transition cursor-pointer">
+              Blast Shield: Translucent
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN (6 COLS): 7-INCH CAPACITIVE TOUCHSCREEN PYQT5 HMI DASHBOARD -->
+      <section class="xl:col-span-6 hmi-screen-bezel rounded-xl p-3 sm:p-4 flex flex-col justify-between gap-3">
+        <!-- HMI TOP WINDOW TITLE BAR (PyQt5 App Header) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <div class="flex gap-1">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-500"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            </div>
+            <span class="text-xs font-mono font-bold text-slate-200 tracking-wide">
+              PyQt5 HMI v2.4 — 7" Touchscreen (1024×600)
+            </span>
+          </div>
+
+          <!-- HMI VIEW MODE SWITCHER (Grid Map vs MLX90640 Thermal Heatmap vs Live Vision) -->
+          <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-[11px] font-mono">
+            <button onclick="setHmiMode('matrix')" id="hmi-tab-matrix" class="px-2 py-0.5 rounded bg-cyan-600 text-white font-semibold">5×6 Slot Map</button>
+            <button onclick="setHmiMode('thermal')" id="hmi-tab-thermal" class="px-2 py-0.5 rounded text-slate-400 hover:text-white">MLX90640 Thermal</button>
+            <button onclick="setHmiMode('vision')" id="hmi-tab-vision" class="px-2 py-0.5 rounded text-slate-400 hover:text-white">RPi Cam + 45° Mirror</button>
+          </div>
+        </div>
+
+        <!-- BATCH SUMMARY COUNTERS (Matching Manuscript Fig. 8 Spec) -->
+        <div class="grid grid-cols-5 gap-1.5 text-center font-mono">
+          <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-1.5">
+            <div class="text-[10px] text-slate-400">LOADED</div>
+            <div id="count-loaded" class="text-sm sm:text-base font-bold text-white">0/30</div>
+          </div>
+          <div class="bg-amber-950/30 border border-amber-800/50 rounded-lg p-1.5">
+            <div class="text-[10px] text-amber-300">DISCHARGING</div>
+            <div id="count-discharging" class="text-sm sm:text-base font-bold text-amber-400">0</div>
+          </div>
+          <div class="bg-emerald-950/30 border border-emerald-800/50 rounded-lg p-1.5">
+            <div class="text-[10px] text-emerald-300">DISCHARGED</div>
+            <div id="count-discharged" class="text-sm sm:text-base font-bold text-emerald-400">0</div>
+          </div>
+          <div class="bg-red-950/30 border border-red-800/50 rounded-lg p-1.5">
+            <div class="text-[10px] text-red-300">DEFECTIVE</div>
+            <div id="count-defective" class="text-sm sm:text-base font-bold text-red-400">0</div>
+          </div>
+          <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-1.5">
+            <div class="text-[10px] text-slate-400">NOT SCANNED</div>
+            <div id="count-notscanned" class="text-sm sm:text-base font-bold text-slate-300">0</div>
+          </div>
+        </div>
+
+        <!-- HMI DYNAMIC DISPLAY AREA -->
+        <div class="flex-1 flex flex-col gap-3">
+
+          <!-- MODE A: 5x6 INTERACTIVE REGISTRATION MATRIX (30 SLOTS) -->
+          <div id="hmi-panel-matrix" class="bg-slate-950/80 border border-slate-800 rounded-lg p-2.5">
+            <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-2">
+              <span>5×6 REGISTRATION MATRIX (CLICK ANY BAY TO INSPECT / INJECT FAULT)</span>
+              <span>TARGET CUTOFF: &lt; 0.50 V</span>
+            </div>
+            <div id="matrix-grid" class="grid grid-cols-6 gap-1.5">
+              <!-- 30 Slots populated via JS -->
+            </div>
+          </div>
+
+          <!-- MODE B: MLX90640 32x24 THERMAL CAMERA HEAT MAP -->
+          <div id="hmi-panel-thermal" class="hidden bg-slate-950/80 border border-slate-800 rounded-lg p-3">
+            <div class="flex items-center justify-between text-[11px] font-mono mb-2">
+              <span class="text-cyan-300 font-semibold">MLX90640 32×24 IR ARRAY LIVE HEAT MAP (I2C → RPi 4)</span>
+              <span class="text-amber-300">SW TRIP: &gt;45°C | KSD9700 HW TRIP: &gt;55°C</span>
+            </div>
+            <div class="relative rounded-lg overflow-hidden border border-slate-800 bg-black flex flex-col sm:flex-row items-center gap-3 p-2">
+              <canvas id="thermal-canvas" width="320" height="240" class="w-full sm:w-2/3 h-48 rounded border border-slate-800"></canvas>
+              <div class="w-full sm:w-1/3 flex flex-col justify-between h-full text-[11px] font-mono space-y-2">
+                <div class="bg-slate-900 p-2 rounded border border-slate-800">
+                  <div class="text-slate-400 text-[10px]">MAX MATRIX TEMP</div>
+                  <div id="thermal-max-val" class="text-lg font-bold text-emerald-400">29.2 °C</div>
+                  <div id="thermal-max-slot" class="text-[10px] text-slate-400">Slot: B3 (Normal)</div>
+                </div>
+                <div class="bg-slate-900 p-2 rounded border border-slate-800">
+                  <div class="text-slate-400 text-[10px] mb-1">THERMAL SCALE</div>
+                  <div class="h-2.5 w-full rounded bg-gradient-to-r from-blue-600 via-emerald-400 via-yellow-400 to-red-600"></div>
+                  <div class="flex justify-between text-[9px] text-slate-400 mt-0.5">
+                    <span>25°C</span>
+                    <span>45°C</span>
+                    <span>60°C</span>
+                  </div>
+                </div>
+                <p class="text-[10px] text-slate-400 leading-tight">
+                  Single overhead 55° FOV sensor maps all 30 slots simultaneously, eliminating 30 discrete sensors.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODE C: RASPBERRY PI CAMERA 3 + 45-DEGREE MIRROR CNN FEED -->
+          <div id="hmi-panel-vision" class="hidden bg-slate-950/80 border border-slate-800 rounded-lg p-3">
+            <div class="flex items-center justify-between text-[11px] font-mono mb-2">
+              <span class="text-cyan-300 font-semibold">RPi Camera Module 3 (12MP) + 45° Side-Profile Mirror</span>
+              <span class="text-emerald-300">MobileNetV2 TFLite CNN</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+                <div class="text-[10px] font-mono text-slate-400 mb-1">TOP-DOWN OVERHEAD VIEW (PUNCTURE / LEAK)</div>
+                <canvas id="vision-top-canvas" width="260" height="160" class="w-full h-36 rounded bg-slate-950 border border-slate-800"></canvas>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
+                <div class="text-[10px] font-mono text-slate-400 mb-1">45° FIRST-SURFACE MIRROR (THICKNESS / SWELLING)</div>
+                <canvas id="vision-mirror-canvas" width="260" height="160" class="w-full h-36 rounded bg-slate-950 border border-slate-800"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- SELECTED BAY TELEMETRY INSPECTOR & LIVE VOLTAGE DECAY CURVE -->
+          <div class="bg-slate-950/90 border border-slate-800 rounded-lg p-3 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <!-- Left: Bay Telemetry & Fault Injection Controls -->
+            <div class="md:col-span-6 space-y-2">
+              <div class="flex items-center justify-between">
+                <div>
+                  <span class="text-xs font-mono font-bold text-cyan-400" id="insp-slot-title">BAY A1 (CH 01)</span>
+                  <span id="insp-status-badge" class="ml-1.5 text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">EMPTY</span>
+                </div>
+                <span class="text-[10px] font-mono text-slate-400" id="insp-model">iPhone 13 Pro Pouch</span>
+              </div>
+
+              <div class="grid grid-cols-3 gap-1.5 font-mono text-xs">
+                <div class="bg-slate-900 p-1.5 rounded border border-slate-800">
+                  <div class="text-[9px] text-slate-400">ADS1115 OCV</div>
+                  <div id="insp-voltage" class="font-bold text-white">-- V</div>
+                </div>
+                <div class="bg-slate-900 p-1.5 rounded border border-slate-800">
+                  <div class="text-[9px] text-slate-400">LOAD-STEP IR</div>
+                  <div id="insp-ir" class="font-bold text-cyan-300">-- mΩ</div>
+                </div>
+                <div class="bg-slate-900 p-1.5 rounded border border-slate-800">
+                  <div class="text-[9px] text-slate-400">MLX90640</div>
+                  <div id="insp-temp" class="font-bold text-emerald-400">-- °C</div>
+                </div>
+              </div>
+
+              <div class="text-[10px] font-mono text-slate-400 flex items-center justify-between bg-slate-900/70 px-2 py-1 rounded border border-slate-800/80">
+                <span>MOSFET IRLZ44N:</span>
+                <span id="insp-mosfet" class="text-slate-300 font-semibold">OFF (0% PWM)</span>
+              </div>
+
+              <!-- Interactive Fault / Condition Simulator for Defense Demo -->
+              <div class="pt-1">
+                <div class="text-[10px] font-mono text-slate-400 mb-1">SIMULATE BAY CONDITION (DEFENSE DEMO):</div>
+                <div class="flex flex-wrap gap-1">
+                  <button onclick="injectBayScenario('swollen')" class="px-2 py-1 rounded bg-red-950 hover:bg-red-900 border border-red-700/60 text-red-200 text-[10px] font-mono cursor-pointer">
+                    + Swollen
+                  </button>
+                  <button onclick="injectBayScenario('leaking')" class="px-2 py-1 rounded bg-red-950 hover:bg-red-900 border border-red-700/60 text-red-200 text-[10px] font-mono cursor-pointer">
+                    + Leaking
+                  </button>
+                  <button onclick="injectBayScenario('thermal48')" class="px-2 py-1 rounded bg-amber-950 hover:bg-amber-900 border border-amber-700/60 text-amber-200 text-[10px] font-mono cursor-pointer">
+                    Heat 48°C (SW)
+                  </button>
+                  <button onclick="injectBayScenario('thermal58')" class="px-2 py-1 rounded bg-orange-950 hover:bg-orange-900 border border-orange-700/60 text-orange-200 text-[10px] font-mono cursor-pointer">
+                    Heat 58°C (KSD9700)
+                  </button>
+                  <button onclick="injectBayScenario('misalign')" class="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-[10px] font-mono cursor-pointer">
+                    Clip Misalign
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Live Voltage Decay & Reverse Voltage PWM Rebound Curve -->
+            <div class="md:col-span-6 flex flex-col">
+              <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-1">
+                <span>REAL-TIME VOLTAGE DECAY & PWM REBOUND HOLD</span>
+                <span class="text-emerald-400">0.50V Threshold</span>
+              </div>
+              <div class="bg-slate-900 border border-slate-800 rounded-lg p-1.5">
+                <canvas id="decay-chart-canvas" width="320" height="135" class="w-full h-32 block"></canvas>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </div>
+
+    <!-- BOTTOM LIVE SERIAL UART & SYSTEM CONSOLE LOG -->
+    <section class="bg-slate-950 border border-slate-800 rounded-xl p-3 font-mono text-xs">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[11px] font-bold text-cyan-400 uppercase tracking-wider">Live Dual-Tier Controller Console (Raspberry Pi 4 ↔ ATmega2560 UART @ 115,200 baud)</span>
+        <span class="text-[10px] text-slate-500">IEC 62133 & Envirocycle Pre-Treatment Audit Stream</span>
+      </div>
+      <div id="serial-console" class="h-24 overflow-y-auto space-y-1 text-[11px] text-slate-300 bg-black/50 p-2 rounded border border-slate-900">
+        <div class="text-slate-500">[00:00:00] SYSTEM BOOT: Raspberry Pi 4 Model B (8GB) & ATmega2560 initialized.</div>
+        <div class="text-emerald-400">[00:00:01] UART LINK: 115,200 baud established. 2-second heartbeat watchdog active.</div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 2: DUAL-TIER SYSTEM ARCHITECTURE & HARDWARE EXPLORER (FIGURE 5)  -->
+  <!-- ===================================================================== -->
+  <section id="view-architecture" class="hidden flex-1 max-w-[1600px] w-full mx-auto p-4 flex-col gap-4">
+    <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 sm:p-6 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-white">Figure 5. Dual-Tier Master-Slave System Architecture</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Click any subsystem block below to inspect exact Thesis Bill of Materials (BOM), electrical interfaces, and defense talking points.</p>
+        </div>
+        <div class="flex items-center gap-2 text-xs font-mono">
+          <span class="px-2.5 py-1 rounded bg-cyan-950 text-cyan-300 border border-cyan-800">Master: Raspberry Pi 4 (3.3V)</span>
+          <span class="px-2.5 py-1 rounded bg-amber-950 text-amber-300 border border-amber-800">Slave: ATmega2560 (5V)</span>
+        </div>
+      </div>
+
+      <!-- INTERACTIVE SVG BLOCK DIAGRAM (MATCHING FIGURE 5) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5 items-start">
+        <div class="lg:col-span-8 bg-slate-950 border border-slate-800 rounded-xl p-3 overflow-x-auto">
+          <svg viewBox="0 0 860 520" class="w-full min-w-[680px] h-auto select-none font-mono">
+            <defs>
+              <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#06b6d4"/>
+              </marker>
+              <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+              </marker>
+              <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#ef4444"/>
+              </marker>
+              <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+              </marker>
+            </defs>
+
+            <!-- Thermal & Load Management Dashed Zone -->
+            <rect x="330" y="340" width="510" height="165" rx="10" fill="#111827" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+            <text x="345" y="495" fill="#94a3b8" font-size="11" font-weight="bold">THERMAL &amp; LOAD MANAGEMENT SUBSYSTEM</text>
+
+            <!-- CONNECTIONS & ARROWS -->
+            <!-- Camera -> RPi4 -->
+            <line x1="395" y1="75" x2="395" y2="122" stroke="#06b6d4" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+            <text x="315" y="102" fill="#67e8f9" font-size="9.5">CSI-2 Interface</text>
+
+            <!-- MLX90640 -> RPi4 -->
+            <path d="M 590 75 L 590 102 L 485 102 L 485 122" fill="none" stroke="#06b6d4" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+            <text x="502" y="96" fill="#67e8f9" font-size="9.5">I2C Interface</text>
+
+            <!-- HMI <-> RPi4 -->
+            <line x1="210" y1="155" x2="275" y2="155" stroke="#06b6d4" stroke-width="2" marker-start="url(#arrow-cyan)" marker-end="url(#arrow-cyan)"/>
+            <text x="218" y="146" fill="#94a3b8" font-size="9">HDMI/USB</text>
+
+            <!-- RPi4 <-> SQLite -->
+            <line x1="350" y1="190" x2="350" y2="232" stroke="#10b981" stroke-width="2" marker-start="url(#arrow-emerald)" marker-end="url(#arrow-emerald)"/>
+
+            <!-- RPi4 <-> SIM7600 -->
+            <line x1="490" y1="190" x2="490" y2="232" stroke="#10b981" stroke-width="2" marker-start="url(#arrow-emerald)" marker-end="url(#arrow-emerald)"/>
+
+            <!-- RPi4 <-> ATmega2560 (UART) -->
+            <path d="M 540 155 L 755 155 L 755 245" fill="none" stroke="#f59e0b" stroke-width="2.5" class="flow-line" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)"/>
+            <text x="565" y="145" fill="#fcd34d" font-size="10" font-weight="bold">UART 115,200 baud (Vision, Control &amp; 2s Watchdog)</text>
+
+            <!-- 5x6 Matrix -> Sensing Path -> ADS1115 -->
+            <path d="M 110 340 L 110 385 L 145 385" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
+            <text x="25" y="368" fill="#6ee7b7" font-size="9.5">Sensing Path</text>
+
+            <!-- 5x6 Matrix -> High Current Discharge Routing -> MOSFET Matrix -->
+            <path d="M 195 305 L 395 305 L 395 360" fill="none" stroke="#ef4444" stroke-width="3" class="flow-line" marker-end="url(#arrow-red)"/>
+            <text x="225" y="297" fill="#fca5a5" font-size="10" font-weight="bold">High-Current Discharge Routing</text>
+
+            <!-- ADS1115 -> ATmega2560 (I2C via TCA9548A) -->
+            <path d="M 225 360 L 225 325 L 675 325 L 675 305" fill="none" stroke="#06b6d4" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+            <text x="435" y="320" fill="#67e8f9" font-size="9.5">I2C + TCA9548A Mux (OCV &amp; Load-Step IR)</text>
+
+            <!-- ATmega2560 -> MOSFET Matrix (Gate Trigger / PWM) -->
+            <path d="M 715 315 L 715 335 L 445 335 L 445 360" fill="none" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)"/>
+            <text x="495" y="352" fill="#fcd34d" font-size="9.5">Gate Trigger / PWM Rebound Mode</text>
+
+            <!-- MOSFET Matrix -> 2.5 Ohm 50W Resistors -->
+            <line x1="510" y1="395" x2="545" y2="395" stroke="#ef4444" stroke-width="2.5" marker-end="url(#arrow-red)"/>
+
+            <!-- ATmega2560 -> Active 12V Cooling Fans -->
+            <line x1="775" y1="315" x2="775" y2="360" stroke="#06b6d4" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+            <text x="782" y="340" fill="#67e8f9" font-size="9">PWM</text>
+
+            <!-- KSD9700 -> Hardware Override -> MOSFET Matrix -->
+            <path d="M 555 455 L 420 455 L 420 432" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow-red)"/>
+            <text x="430" y="472" fill="#fca5a5" font-size="9.5" font-weight="bold">Hardware Gate Override (&gt;55°C)</text>
+
+            <!-- PSU -> Power Distribution -->
+            <line x1="205" y1="465" x2="328" y2="465" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#arrow-cyan)"/>
+            <text x="215" y="456" fill="#cbd5e1" font-size="9">24V / 12V / 5V Rails</text>
+
+            <!-- INTERACTIVE COMPONENT BOXES -->
+            <!-- 1. RPi Camera 3 -->
+            <g onclick="selectArchNode('camera')" class="cursor-pointer hover:opacity-90">
+              <rect x="310" y="18" width="170" height="56" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
+              <text x="395" y="41" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">RPi Camera Module 3</text>
+              <text x="395" y="57" text-anchor="middle" fill="#67e8f9" font-size="9.5">12MP + 45° Side Mirror</text>
+            </g>
+
+            <!-- 2. MLX90640 Thermal Camera -->
+            <g onclick="selectArchNode('thermal')" class="cursor-pointer hover:opacity-90">
+              <rect x="510" y="18" width="170" height="56" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
+              <text x="595" y="41" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">MLX90640 IR Array</text>
+              <text x="595" y="57" text-anchor="middle" fill="#67e8f9" font-size="9.5">32×24 Thermal Heat Map</text>
+            </g>
+
+            <!-- 3. 7-inch HMI -->
+            <g onclick="selectArchNode('hmi')" class="cursor-pointer hover:opacity-90">
+              <rect x="25" y="125" width="185" height="62" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+              <text x="117" y="150" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">7" Capacitive HMI</text>
+              <text x="117" y="166" text-anchor="middle" fill="#94a3b8" font-size="9.5">PyQt5 Live Dashboard</text>
+            </g>
+
+            <!-- 4. Raspberry Pi 4 Master -->
+            <g onclick="selectArchNode('rpi')" class="cursor-pointer hover:opacity-90">
+              <rect x="278" y="125" width="260" height="65" rx="8" fill="#164e63" stroke="#22d3ee" stroke-width="2.5"/>
+              <text x="408" y="151" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="bold">Raspberry Pi 4 Model B (8GB)</text>
+              <text x="408" y="168" text-anchor="middle" fill="#cffafe" font-size="9.5">Master Control, OpenCV &amp; TFLite CNN</text>
+            </g>
+
+            <!-- 5. SQLite DB -->
+            <g onclick="selectArchNode('sqlite')" class="cursor-pointer hover:opacity-90">
+              <rect x="278" y="235" width="135" height="52" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.8"/>
+              <text x="345" y="257" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="bold">SQLite Database</text>
+              <text x="345" y="272" text-anchor="middle" fill="#6ee7b7" font-size="9">Local Audit &amp; Decay Logs</text>
+            </g>
+
+            <!-- 6. SIM7600 4G LTE -->
+            <g onclick="selectArchNode('sim7600')" class="cursor-pointer hover:opacity-90">
+              <rect x="425" y="235" width="145" height="52" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.8"/>
+              <text x="497" y="257" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="bold">SIM7600 4G LTE</text>
+              <text x="497" y="272" text-anchor="middle" fill="#6ee7b7" font-size="9">Real-Time SMS Alerts</text>
+            </g>
+
+            <!-- 7. ATmega2560 Slave -->
+            <g onclick="selectArchNode('atmega')" class="cursor-pointer hover:opacity-90">
+              <rect x="655" y="248" width="185" height="65" rx="8" fill="#451a03" stroke="#f59e0b" stroke-width="2.5"/>
+              <text x="747" y="275" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="bold">ATmega2560 MCU</text>
+              <text x="747" y="292" text-anchor="middle" fill="#fde68a" font-size="9.5">Low-Level Real-Time Control</text>
+            </g>
+
+            <!-- 8. 5x6 Matrix Tray -->
+            <g onclick="selectArchNode('matrix')" class="cursor-pointer hover:opacity-90">
+              <rect x="20" y="275" width="175" height="65" rx="8" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>
+              <text x="107" y="301" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">5×6 Matrix Tray (30)</text>
+              <text x="107" y="317" text-anchor="middle" fill="#cbd5e1" font-size="9.5">Copper Clips + Fire Barriers</text>
+            </g>
+
+            <!-- 9. ADS1115 ADCs -->
+            <g onclick="selectArchNode('ads1115')" class="cursor-pointer hover:opacity-90">
+              <rect x="148" y="362" width="165" height="58" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
+              <text x="230" y="386" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="bold">8× ADS1115 16-Bit ADC</text>
+              <text x="230" y="402" text-anchor="middle" fill="#67e8f9" font-size="9">OCV &amp; Load-Step IR Sensing</text>
+            </g>
+
+            <!-- 10. 30-Channel MOSFET Matrix -->
+            <g onclick="selectArchNode('mosfet')" class="cursor-pointer hover:opacity-90">
+              <rect x="345" y="362" width="165" height="68" rx="8" fill="#1e1b4b" stroke="#818cf8" stroke-width="2"/>
+              <text x="427" y="389" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="bold">30-Ch MOSFET Matrix</text>
+              <text x="427" y="405" text-anchor="middle" fill="#c7d2fe" font-size="9">IRLZ44N + 3A PTC Fuses</text>
+              <text x="427" y="418" text-anchor="middle" fill="#a5b4fc" font-size="8.5">PWM Reverse Voltage Mode</text>
+            </g>
+
+            <!-- 11. 30x 2.5 Ohm 50W Resistors -->
+            <g onclick="selectArchNode('resistors')" class="cursor-pointer hover:opacity-90">
+              <rect x="548" y="362" width="155" height="68" rx="8" fill="#450a0a" stroke="#ef4444" stroke-width="2"/>
+              <text x="625" y="389" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="bold">30× 2.5Ω 50W Load</text>
+              <text x="625" y="405" text-anchor="middle" fill="#fecaca" font-size="9">Wirewound Power Resistors</text>
+              <text x="625" y="418" text-anchor="middle" fill="#fca5a5" font-size="8.5">Extruded Aluminum Heatsink</text>
+            </g>
+
+            <!-- 12. Active 12V Cooling Fans -->
+            <g onclick="selectArchNode('fans')" class="cursor-pointer hover:opacity-90">
+              <rect x="718" y="362" width="110" height="68" rx="8" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8"/>
+              <text x="773" y="389" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold">6× 12V Fans</text>
+              <text x="773" y="405" text-anchor="middle" fill="#94a3b8" font-size="8.5">High-CFM Cooling</text>
+              <text x="773" y="418" text-anchor="middle" fill="#94a3b8" font-size="8.5">+ Fume Exhaust</text>
+            </g>
+
+            <!-- 13. KSD9700 Thermal Switches -->
+            <g onclick="selectArchNode('ksd9700')" class="cursor-pointer hover:opacity-90">
+              <rect x="558" y="438" width="190" height="40" rx="6" fill="#7f1d1d" stroke="#f87171" stroke-width="1.8"/>
+              <text x="653" y="456" text-anchor="middle" fill="#ffffff" font-size="10" font-weight="bold">KSD9700 Thermostats (&gt;55°C)</text>
+              <text x="653" y="469" text-anchor="middle" fill="#fecaca" font-size="8.5">Fail-Safe Hardware Gate Cutoff</text>
+            </g>
+
+            <!-- 14. Industrial PSU -->
+            <g onclick="selectArchNode('psu')" class="cursor-pointer hover:opacity-90">
+              <rect x="20" y="435" width="185" height="60" rx="8" fill="#0f172a" stroke="#94a3b8" stroke-width="2"/>
+              <text x="112" y="458" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="bold">24V 20A Industrial PSU</text>
+              <text x="112" y="473" text-anchor="middle" fill="#cbd5e1" font-size="8.5">Buck 12V/5V(10A) + SPD + E-Stop</text>
+            </g>
+          </svg>
+        </div>
+
+        <!-- RIGHT PANEL: COMPONENT SPECIFICATION & DEFENSE EXPLAINER -->
+        <div class="lg:col-span-4 bg-slate-950 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-4">
+          <div id="arch-detail-content" class="space-y-3">
+            <div class="inline-block px-2.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[11px] font-mono">
+              SUBSYSTEM SPECIFICATION
+            </div>
+            <h3 id="arch-title" class="text-base font-bold text-white">Raspberry Pi 4 Model B (8GB) — Master Unit</h3>
+            <p id="arch-desc" class="text-xs text-slate-300 leading-relaxed">
+              Handles computationally intensive tasks isolated from real-time electrical loops: captures single-shot 720p/12MP images from the Raspberry Pi Camera Module 3, runs OpenCV contour extraction and TensorFlow Lite MobileNetV2 CNN inference, renders the PyQt5 7-inch touchscreen HMI, processes the MLX90640 32×24 thermal heat map, logs telemetry to SQLite, and dispatches 4G LTE SMS alerts via the SIM7600 module.
+            </p>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 space-y-1.5 font-mono text-xs" id="arch-specs-list">
+              <div class="flex justify-between"><span class="text-slate-400">SoC:</span><span class="text-white">Broadcom BCM2711 Quad-Core @ 1.5GHz</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">UART Link:</span><span class="text-amber-300">115,200 baud + 2s Heartbeat Watchdog</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">AI Runtime:</span><span class="text-emerald-300">TensorFlow Lite (MobileNetV2 CNN)</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">BOM Cost:</span><span class="text-cyan-300">₱11,770.38 (Starter Kit)</span></div>
+            </div>
+          </div>
+
+          <div class="bg-cyan-950/30 border border-cyan-800/50 rounded-lg p-3 text-xs space-y-1">
+            <div class="font-bold text-cyan-300 flex items-center gap-1.5">
+              <span>🎓 Thesis Defense Highlight</span>
+            </div>
+            <p id="arch-defense-tip" class="text-slate-300 text-[11px] leading-relaxed">
+              Why dual-tier? Running Linux on the Raspberry Pi introduces OS scheduling jitter. Offloading MOSFET switching and 0.5V cutoff loops to the deterministic 16 MHz ATmega2560 ensures &lt;1 second cutoff response and zero thermal runaway risk even if the UI freezes.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- VIEW 3: SQLITE TELEMETRY DATABASE & SIM7600 4G LTE SMS LOGS           -->
+  <!-- ===================================================================== -->
+  <section id="view-database" class="hidden flex-1 max-w-[1600px] w-full mx-auto p-4 flex-col gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- SQLITE TELEMETRY DATABASE TABLE (8 COLS) -->
+      <div class="lg:col-span-8 bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>SQLite Local Telemetry Database (`envirocycle_telemetry.db`)</span>
+            </h2>
+            <p class="text-xs text-slate-400">Auditable per-cell traceability for Envirocycle Philippines Inc. downstream recycling compliance</p>
+          </div>
+          <button onclick="exportCsvLogs()" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition cursor-pointer">
+            Export CSV Audit Report
+          </button>
+        </div>
+
+        <div class="overflow-x-auto border border-slate-800 rounded-lg max-h-[500px]">
+          <table class="w-full text-left border-collapse font-mono text-xs">
+            <thead class="bg-slate-950 text-slate-400 sticky top-0 border-b border-slate-800">
+              <tr>
+                <th class="p-2.5">BAY</th>
+                <th class="p-2.5">CNN VISION</th>
+                <th class="p-2.5">INITIAL OCV</th>
+                <th class="p-2.5">FINAL OCV</th>
+                <th class="p-2.5">IR (mΩ)</th>
+                <th class="p-2.5">PEAK TEMP</th>
+                <th class="p-2.5">STATUS / AUDIT</th>
+              </tr>
+            </thead>
+            <tbody id="sqlite-table-body" class="divide-y divide-slate-800/70 bg-slate-900/40">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SIM7600 4G LTE SMS ALERT FEED (4 COLS) -->
+      <div class="lg:col-span-4 bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white">SIM7600E-H 4G LTE SMS Alerts</h2>
+            <p class="text-xs text-slate-400">AT+CMGF=1 • Facility Manager Remote Telemetry</p>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-700/50 text-[10px] font-mono">LTE CAT-4</span>
+        </div>
+
+        <div id="sms-feed-container" class="flex-1 space-y-2.5 overflow-y-auto max-h-[500px] pr-1">
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs space-y-1">
+            <div class="flex justify-between text-[10px] font-mono text-slate-400">
+              <span>TO: +63 917 *** **** (Engr. Realizan)</span>
+              <span>SYSTEM READY</span>
+            </div>
+            <p class="text-slate-300 font-mono text-[11px]">
+              [ENVIROCYCLE WORKSTATION] Online. 30-Channel Matrix Ready. 24V PDU &amp; MLX90640 Thermal Array Nominal.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- JAVASCRIPT SIMULATION ENGINE & THREE.JS 3D CAD DIGITAL TWIN           -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. SYSTEM STATE & 30-CHANNEL MATRIX DATA MODEL (EXACT MANUSCRIPT SPECS)
+    // =========================================================================
+    const ROWS = ['A', 'B', 'C', 'D', 'E']; // 5 Rows
+    const COLS = [1, 2, 3, 4, 5, 6];       // 6 Columns = 30 Bays
+    const IPHONE_MODELS = [
+      'iPhone 11 (3110mAh)', 'iPhone 12 (2815mAh)', 'iPhone 13 (3227mAh)',
+      'iPhone 13 Pro Max', 'iPhone 14 (3279mAh)', 'iPhone X (2716mAh)',
+      'iPhone XR (2942mAh)', 'iPhone 12 Mini', 'iPhone 14 Pro', 'iPhone 15 (3349mAh)'
+    ];
+
+    let simState = {
+      currentStep: 0,
+      autoRunning: false,
+      simSpeed: 5,
+      emergencyStop: false,
+      watchdogTripped: false,
+      selectedSlotIndex: 0,
+      hmiMode: 'matrix',
+      blastShieldTranslucent: true,
+      elapsedSeconds: 0,
+      slots: [],
+      smsLogs: []
+    };
+
+    // Initialize 30 Matrix Slots
+    function initSlots() {
+      simState.slots = [];
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 6; c++) {
+          const idx = r * 6 + c;
+          const label = `${ROWS[r]}${COLS[c]}`;
+          simState.slots.push({
+            index: idx,
+            label: label,
+            channel: idx + 1,
+            loaded: false,
+            clipped: false,
+            model: IPHONE_MODELS[idx % IPHONE_MODELS.length],
+            defectType: 'Normal', // Normal, Swollen, Punctured/Ruptured, Leaking
+            visionChecked: false,
+            lockedOut: false,
+            initialOcv: 0,
+            voltage: 0,
+            ir: 0,
+            temp: 26.5,
+            peakTemp: 26.5,
+            mosfetState: 'OFF', // OFF, DISCHARGING, PWM_HOLD, TRIPPED_SW, TRIPPED_HW
+            pwmDuty: 0,
+            status: 'EMPTY', // EMPTY, LOADED, DEFECTIVE, ALREADY_DISCHARGED, DISCHARGING, PWM_STABILIZING, DISCHARGED, THERMAL_TRIP, NOT_SCANNED
+            history: []
+          });
+        }
+      }
+    }
+
+    // =========================================================================
+    // 2. CONSOLE & SMS LOGGING HELPERS
+    // =========================================================================
+    function logSerial(msg, type = 'info') {
+      const consoleEl = document.getElementById('serial-console');
+      const now = new Date();
+      const ts = now.toTimeString().split(' ')[0];
+      const colorMap = {
+        info: 'text-slate-300',
+        cyan: 'text-cyan-300',
+        success: 'text-emerald-400',
+        warn: 'text-amber-300',
+        error: 'text-red-400 font-semibold'
+      };
+      const line = document.createElement('div');
+      line.className = colorMap[type] || 'text-slate-300';
+      line.textContent = `[${ts}] ${msg}`;
+      consoleEl.appendChild(line);
+      consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    function sendSmsAlert(message, severity = 'normal') {
+      const now = new Date();
+      const ts = now.toTimeString().split(' ')[0];
+      simState.smsLogs.unshift({ time: ts, message, severity });
+      document.getElementById('sms-badge').textContent = simState.smsLogs.length;
+
+      const feed = document.getElementById('sms-feed-container');
+      const borderClass = severity === 'critical' ? 'border-red-500/70 bg-red-950/30' : 'border-emerald-700/50 bg-slate-950';
+      const card = document.createElement('div');
+      card.className = `${borderClass} border rounded-lg p-3 text-xs space-y-1 transition`;
+      card.innerHTML = `
+        <div class="flex justify-between text-[10px] font-mono text-slate-400">
+          <span>SIM7600E-H → Facility Manager</span>
+          <span>${ts}</span>
+        </div>
+        <p class="text-slate-200 font-mono text-[11px]">${message}</p>
+      `;
+      feed.prepend(card);
+      logSerial(`SIM7600 4G LTE SMS SENT: "${message}"`, severity === 'critical' ? 'error' : 'cyan');
+    }
+
+    // =========================================================================
+    // 3. 6-STEP OPERATIONAL PROCESS EXECUTION (MATCHING MANUSCRIPT PAGE 50-52)
+    // =========================================================================
+    function updateStepIndicators(activeStep, descText) {
+      simState.currentStep = activeStep;
+      document.getElementById('active-step-badge').textContent = activeStep > 0 ? `STEP 0${activeStep}` : 'READY';
+      document.getElementById('active-step-description').innerHTML = descText;
+
+      for (let i = 1; i <= 6; i++) {
+        const card = document.getElementById(`step-card-${i}`);
+        const dot = document.getElementById(`step-status-${i}`);
+        card.classList.remove('border-cyan-400', 'bg-cyan-950/30', 'border-emerald-500/60');
+        dot.className = 'w-2 h-2 rounded-full bg-slate-600';
+
+        if (i < activeStep) {
+          card.classList.add('border-emerald-500/60');
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        } else if (i === activeStep) {
+          card.classList.add('border-cyan-400', 'bg-cyan-950/30');
+          dot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping';
+        }
+      }
+    }
+
+    function executeStep(step) {
+      if (simState.emergencyStop || simState.watchdogTripped) {
+        logSerial('BLOCKED: Reset Safety Interlock / E-Stop before executing workflow steps.', 'error');
+        return;
+      }
+
+      // STEP 1: MANUAL LOADING AND CLIPPING
+      if (step === 1) {
+        initSlots();
+        // Realistic batch of 30 spent iPhone cells from Envirocycle drum:
+        // ~23 viable cells (3.2V - 4.15V), 3 already discharged (<0.5V), 3 defective (Swollen, Punctured, Leaking), 1 misaligned clip
+        const defectMap = {
+          4: 'Swollen',
+          13: 'Punctured/Ruptured',
+          22: 'Leaking'
+        };
+        const alreadyLow = [2, 17, 27];
+        const misalignIdx = 25;
+
+        simState.slots.forEach((slot, idx) => {
+          slot.loaded = true;
+          slot.clipped = idx !== misalignIdx;
+          slot.temp = 26.5 + Math.random() * 1.5;
+          slot.peakTemp = slot.temp;
+
+          if (defectMap[idx]) {
+            slot.defectType = defectMap[idx];
+            slot.initialOcv = +(3.65 + Math.random() * 0.45).toFixed(2);
+          } else if (alreadyLow.includes(idx)) {
+            slot.defectType = 'Normal';
+            slot.initialOcv = +(0.22 + Math.random() * 0.21).toFixed(2);
+          } else {
+            slot.defectType = 'Normal';
+            slot.initialOcv = +(3.45 + Math.random() * 0.72).toFixed(2);
+          }
+          slot.voltage = slot.initialOcv;
+          slot.ir = Math.floor(85 + Math.random() * 110);
+          slot.status = 'LOADED';
+          slot.history = [slot.voltage];
+        });
+
+        updateStepIndicators(1, '<strong>Step 1 Complete:</strong> Operator manually seated 30 spent iPhone batteries into the 5×6 PETG matrix and engaged spring-loaded copper clips.');
+        logSerial('STEP 1: 30 spent iPhone pouch batteries loaded into 5×6 registration matrix.', 'cyan');
+        updateAllViews();
+      }
+
+      // STEP 2: SINGLE-SHOT MACHINE VISION INSPECTION (SAFETY LOCKOUT)
+      else if (step === 2) {
+        if (!simState.slots[0].loaded) executeStep(1);
+
+        const flashBadge = document.getElementById('vision-flash-badge');
+        flashBadge.classList.remove('hidden');
+        setTimeout(() => flashBadge.classList.add('hidden'), 1800);
+
+        let defectCount = 0;
+        simState.slots.forEach(slot => {
+          slot.visionChecked = true;
+          if (slot.defectType !== 'Normal') {
+            slot.lockedOut = true;
+            slot.status = 'DEFECTIVE';
+            slot.mosfetState = 'LOCKED_OUT';
+            defectCount++;
+            logSerial(`CNN ALERT [Bay ${slot.label}]: Defect "${slot.defectType}" detected! UART Lockout sent to ATmega2560.`, 'error');
+          }
+        });
+
+        updateStepIndicators(2, `<strong>Step 2 Complete:</strong> RPi Camera 3 + 45° mirror single-shot CNN classified 30 cells. <strong>${defectCount} critical defects</strong> locked out via UART.`);
+        logSerial(`STEP 2: MobileNetV2 CNN inference finished (42ms). ${defectCount} defective bays isolated.`, 'warn');
+        updateAllViews();
+      }
+
+      // STEP 3: AUTOMATED ELECTRICAL DIAGNOSTICS (OCV & LOAD-STEP IR)
+      else if (step === 3) {
+        if (!simState.slots[0].visionChecked) executeStep(2);
+
+        let queued = 0;
+        let alreadyDone = 0;
+        let notScanned = 0;
+
+        simState.slots.forEach(slot => {
+          if (slot.lockedOut) return;
+
+          if (!slot.clipped) {
+            slot.status = 'NOT_SCANNED';
+            slot.voltage = 0;
+            slot.ir = 0;
+            notScanned++;
+            logSerial(`DIAG [Bay ${slot.label}]: Open circuit / tab misalignment -> Marked NOT SCANNED.`, 'warn');
+            return;
+          }
+
+          // ADS1115 16-bit OCV + Load-Step IR pulse across 2.5 Ohm resistor
+          if (slot.voltage < 0.5) {
+            slot.status = 'ALREADY_DISCHARGED';
+            alreadyDone++;
+          } else {
+            slot.status = 'QUEUED';
+            queued++;
+          }
+        });
+
+        updateStepIndicators(3, `<strong>Step 3 Complete:</strong> ADS1115 16-bit ADCs &amp; Load-Step IR pulsed all viable bays. <strong>${queued} queued</strong>, ${alreadyDone} already &lt;0.5V, ${notScanned} not scanned.`);
+        logSerial(`STEP 3: Diagnostics complete via TCA9548A I2C mux. Queued ${queued} live cells (>=0.5V) for discharge.`, 'cyan');
+        updateAllViews();
+      }
+
+      // STEP 4: AUTOMATED 30-CHANNEL DRY-DISCHARGING
+      else if (step === 4) {
+        if (simState.currentStep < 3) executeStep(3);
+
+        let activeCount = 0;
+        simState.slots.forEach(slot => {
+          if (slot.status === 'QUEUED' || slot.status === 'DISCHARGING') {
+            slot.status = 'DISCHARGING';
+            slot.mosfetState = 'DISCHARGING';
+            slot.pwmDuty = 100;
+            activeCount++;
+          }
+        });
+
+        updateStepIndicators(4, `<strong>Step 4 Active:</strong> ATmega2560 energized <strong>${activeCount} IRLZ44N MOSFETs</strong> routing energy to 2.5Ω 50W resistors. MLX90640 thermal array &amp; 12V cooling fans active.`);
+        logSerial(`STEP 4: Engaging ${activeCount} MOSFET channels -> 2.5Ω 50W load bank. MLX90640 monitoring <45°C.`, 'warn');
+        updateAllViews();
+      }
+
+      // STEP 5: CONTINUOUS VOLTAGE MONITORING & ACTIVE REBOUND CONTROL (REVERSE VOLTAGE MODE)
+      else if (step === 5) {
+        if (simState.currentStep < 4) executeStep(4);
+        updateStepIndicators(5, '<strong>Step 5 Active:</strong> Continuous ADS1115 tracking. Cells reaching &lt;0.50V enter <strong>Reverse Voltage Mode (PWM micro-load)</strong> to eliminate voltage rebound.');
+        logSerial('STEP 5: Active Rebound Control (PWM micro-load pulsing) enabled for <0.50V stabilization.', 'cyan');
+      }
+
+      // STEP 6: SMS NOTIFICATION & SQLITE TELEMETRY LOGGING
+      else if (step === 6) {
+        const dischargedCount = simState.slots.filter(s => s.status === 'DISCHARGED' || s.status === 'ALREADY_DISCHARGED').length;
+        const defectiveCount = simState.slots.filter(s => s.status === 'DEFECTIVE').length;
+        updateStepIndicators(6, `<strong>Step 6 Complete:</strong> All telemetry logged to SQLite DB &amp; SIM7600 4G LTE SMS dispatched. Ready for manual unloading.`);
+        sendSmsAlert(`BATCH #ENV-2026-01 COMPLETE: ${dischargedCount} Deactivated (<0.5V), ${defectiveCount} Defective Isolated. Ready for unloading.`, 'normal');
+        updateAllViews();
+      }
+    }
+
+    function runFullAutoSequence() {
+      if (simState.emergencyStop || simState.watchdogTripped) return;
+      simState.autoRunning = true;
+      executeStep(1);
+      setTimeout(() => { if (simState.autoRunning) executeStep(2); }, 900);
+      setTimeout(() => { if (simState.autoRunning) executeStep(3); }, 1900);
+      setTimeout(() => { if (simState.autoRunning) executeStep(4); }, 2900);
+    }
+
+    function resetBatch() {
+      simState.autoRunning = false;
+      simState.emergencyStop = false;
+      simState.watchdogTripped = false;
+      document.getElementById('safety-alert-banner').classList.add('hidden');
+      document.getElementById('estop-button').classList.remove('engaged');
+      document.getElementById('estop-status-text').textContent = 'ARMED';
+      initSlots();
+      updateStepIndicators(0, 'Matrix unloaded and cleared. Click <strong>Step 01</strong> or <strong>Auto-Run Full 6-Step Sequence</strong> to start next batch.');
+      logSerial('OPERATOR ACTION: Matrix unloaded and reset for new batch.', 'info');
+      updateAllViews();
+    }
+
+    function updateSimSpeed(val) {
+      simState.simSpeed = parseInt(val, 10);
+    }
+
+    // =========================================================================
+    // 4. REAL-TIME PHYSICS SIMULATION LOOP (DISCHARGE, THERMAL & PWM REBOUND)
+    // =========================================================================
+    setInterval(() => {
+      if (simState.emergencyStop || simState.watchdogTripped) return;
+
+      let anyDischarging = false;
+      let anyStabilizing = false;
+      let activeCurrentDraw = 0;
+
+      simState.slots.forEach(slot => {
+        if (!slot.loaded || slot.lockedOut || !slot.clipped) return;
+
+        // ACTIVE DISCHARGING THROUGH 2.5 OHM RESISTOR
+        if (slot.status === 'DISCHARGING') {
+          anyDischarging = true;
+          // Current I = V / 2.5 Ohm
+          const current = slot.voltage / 2.5;
+          activeCurrentDraw += current;
+
+          // Voltage decay step scaled by simSpeed
+          const drop = (0.022 * current + 0.008) * (simState.simSpeed / 5);
+          slot.voltage = Math.max(0.46, +(slot.voltage - drop).toFixed(3));
+
+          // Joule heating on cell & resistor bank (cooled by 12V fans)
+          const heatGain = (current * current * 0.14) * (simState.simSpeed / 5);
+          slot.temp = Math.min(43.2, +(slot.temp + heatGain - 0.12).toFixed(1));
+          if (slot.temp > slot.peakTemp) slot.peakTemp = slot.temp;
+
+          slot.history.push(slot.voltage);
+          if (slot.history.length > 45) slot.history.shift();
+
+          // Automatic 0.5V Cutoff -> Enter Reverse Voltage Mode (PWM Micro-Load)
+          if (slot.voltage <= 0.50) {
+            slot.status = 'PWM_STABILIZING';
+            slot.mosfetState = 'PWM_HOLD';
+            slot.pwmDuty = 18;
+            slot.holdTicks = 0;
+            if (simState.currentStep === 4) {
+              updateStepIndicators(5, '<strong>Step 5 Active:</strong> Cells hitting &lt;0.50V automatically enter <strong>Reverse Voltage Mode (PWM pulsing)</strong> to prevent voltage rebound.');
+            }
+            logSerial(`CUTOFF [Bay ${slot.label}]: Reached ${slot.voltage.toFixed(2)}V (<0.5V) -> Entering PWM Reverse Voltage Mode.`, 'cyan');
+          }
+        }
+        // REVERSE VOLTAGE MODE (PWM MICRO-LOAD PREVENTING REBOUND ABOVE 0.5V)
+        else if (slot.status === 'PWM_STABILIZING') {
+          anyStabilizing = true;
+          slot.holdTicks = (slot.holdTicks || 0) + 1;
+          // Slight PWM ripple around 0.47V - 0.49V (strictly held below 0.50V)
+          const ripple = (Math.sin(slot.holdTicks * 0.9) * 0.008);
+          slot.voltage = +(0.48 + ripple).toFixed(3);
+          slot.pwmDuty = Math.max(4, 18 - slot.holdTicks * 2);
+          slot.temp = Math.max(27.0, +(slot.temp - 0.25).toFixed(1));
+
+          slot.history.push(slot.voltage);
+          if (slot.history.length > 45) slot.history.shift();
+
+          if (slot.holdTicks >= 8) {
+            slot.status = 'DISCHARGED';
+            slot.mosfetState = 'OFF';
+            slot.pwmDuty = 0;
+            slot.voltage = 0.48;
+            slot.history.push(0.48);
+            logSerial(`VERIFIED [Bay ${slot.label}]: Voltage locked at 0.48V (No Rebound). Marked DISCHARGED (Green).`, 'success');
+          }
+        }
+        // COOLING WHEN IDLE / DISCHARGED
+        else if (slot.temp > 26.8) {
+          slot.temp = Math.max(26.8, +(slot.temp - 0.3).toFixed(1));
+        }
+      });
+
+      // Check if entire batch finished in Auto-Run mode
+      if (simState.autoRunning && simState.currentStep >= 4 && !anyDischarging && !anyStabilizing) {
+        const hasQueuedOrActive = simState.slots.some(s => s.status === 'QUEUED' || s.status === 'DISCHARGING' || s.status === 'PWM_STABILIZING');
+        if (!hasQueuedOrActive) {
+          simState.autoRunning = false;
+          executeStep(6);
+        }
+      }
+
+      // Update Cooling Fan & Heatsink Indicators
+      const fanDot = document.getElementById('fan-indicator-dot');
+      const fanLabel = document.getElementById('fan-rpm-label');
+      const hsLabel = document.getElementById('heatsink-temp-label');
+      if (anyDischarging || anyStabilizing) {
+        fanDot.className = 'w-2 h-2 rounded-full bg-cyan-400 animate-ping';
+        fanLabel.textContent = '12V Cooling & Fume Fans: ACTIVE (3,200 RPM)';
+        fanLabel.className = 'text-cyan-300 font-semibold';
+        hsLabel.textContent = `Heatsink: ${(31.5 + activeCurrentDraw * 0.35).toFixed(1)}°C`;
+      } else {
+        fanDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        fanLabel.textContent = '12V Cooling & Fume Fans: STANDBY';
+        fanLabel.className = 'text-slate-400';
+        hsLabel.textContent = 'Heatsink: 27.8°C';
+      }
+
+      updateAllViews();
+    }, 650);
+
+    // =========================================================================
+    // 5. FAULT INJECTION, THERMAL OVERRIDES, E-STOP & UART WATCHDOG
+    // =========================================================================
+    function injectBayScenario(type) {
+      const slot = simState.slots[simState.selectedSlotIndex];
+      if (!slot.loaded) {
+        executeStep(1);
+      }
+
+      if (type === 'swollen' || type === 'leaking') {
+        slot.defectType = type === 'swollen' ? 'Swollen' : 'Leaking';
+        slot.visionChecked = true;
+        slot.lockedOut = true;
+        slot.status = 'DEFECTIVE';
+        slot.mosfetState = 'LOCKED_OUT';
+        logSerial(`FAULT INJECTED [Bay ${slot.label}]: ${slot.defectType} detected -> MOSFET Gate Locked Out.`, 'error');
+      } else if (type === 'thermal48') {
+        slot.temp = 48.4;
+        slot.peakTemp = 48.4;
+        slot.status = 'THERMAL_TRIP';
+        slot.mosfetState = 'TRIPPED_SW (>45°C)';
+        slot.lockedOut = true;
+        logSerial(`SOFTWARE THERMAL CUTOFF [Bay ${slot.label}]: MLX90640 read 48.4°C (>45°C) -> ATmega2560 cut MOSFET!`, 'error');
+        sendSmsAlert(`CRITICAL THERMAL WARNING: Bay ${slot.label} exceeded 45°C (48.4°C). Software MOSFET cutoff triggered.`, 'critical');
+      } else if (type === 'thermal58') {
+        slot.temp = 58.2;
+        slot.peakTemp = 58.2;
+        slot.status = 'THERMAL_TRIP';
+        slot.mosfetState = 'KSD9700 HW BREAK (>55°C)';
+        slot.lockedOut = true;
+        logSerial(`HARDWARE FAIL-SAFE [Bay ${slot.label}]: Temp 58.2°C (>55°C) -> KSD9700 thermostat physically broke MOSFET gate!`, 'error');
+        sendSmsAlert(`FAIL-SAFE HARDWARE OVERRIDE: Bay ${slot.label} reached 58.2°C. KSD9700 >55°C thermostat tripped circuit.`, 'critical');
+      } else if (type === 'misalign') {
+        slot.clipped = false;
+        slot.status = 'NOT_SCANNED';
+        slot.voltage = 0;
+        slot.ir = 0;
+        slot.mosfetState = 'OFF';
+        logSerial(`CLIP MISALIGNMENT [Bay ${slot.label}]: Copper clips failed tab contact -> Flagged NOT SCANNED.`, 'warn');
+      }
+
+      updateAllViews();
+    }
+
+    function toggleEmergencyStop() {
+      simState.emergencyStop = !simState.emergencyStop;
+      simState.autoRunning = false;
+      const btn = document.getElementById('estop-button');
+      const banner = document.getElementById('safety-alert-banner');
+      const msg = document.getElementById('safety-alert-message');
+      const statusTxt = document.getElementById('estop-status-text');
+
+      if (simState.emergencyStop) {
+        btn.classList.add('engaged');
+        statusTxt.textContent = 'TRIPPED';
+        banner.classList.remove('hidden');
+        msg.textContent = 'NORMALLY-CLOSED E-STOP ENGAGED: Hardware relay loop opened. All 30 MOSFET channels isolated immediately.';
+        simState.slots.forEach(s => {
+          if (s.status === 'DISCHARGING' || s.status === 'PWM_STABILIZING') {
+            s.mosfetState = 'E-STOP ISOLATED';
+          }
+        });
+        logSerial('EMERGENCY STOP PRESSED: NC safety relay loop cut power to all MOSFET gate drivers.', 'error');
+        sendSmsAlert('EMERGENCY STOP TRIGGERED: Workstation halted by operator. All 30 discharge channels isolated.', 'critical');
+      } else {
+        resetSafetyTrip();
+      }
+      updateAllViews();
+    }
+
+    function simulateWatchdogDrop() {
+      simState.watchdogTripped = true;
+      simState.autoRunning = false;
+      const banner = document.getElementById('safety-alert-banner');
+      const msg = document.getElementById('safety-alert-message');
+      const uartPill = document.getElementById('uart-pill');
+
+      banner.classList.remove('hidden');
+      msg.textContent = 'UART HEARTBEAT WATCHDOG TIMEOUT (>2.0s): Raspberry Pi link lost. ATmega2560 cut power to all 30 MOSFETs.';
+      uartPill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded bg-red-950 border border-red-600 text-red-300';
+      uartPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span><span>UART: TIMEOUT (>2s)</span>';
+
+      simState.slots.forEach(s => {
+        if (s.status === 'DISCHARGING' || s.status === 'PWM_STABILIZING') {
+          s.mosfetState = 'WATCHDOG CUTOFF';
+        }
+      });
+      logSerial('WATCHDOG TRIP: No UART heartbeat from Raspberry Pi 4 for >2000ms. ATmega2560 opened all MOSFETs.', 'error');
+      updateAllViews();
+    }
+
+    function resetSafetyTrip() {
+      simState.emergencyStop = false;
+      simState.watchdogTripped = false;
+      document.getElementById('safety-alert-banner').classList.add('hidden');
+      document.getElementById('estop-button').classList.remove('engaged');
+      document.getElementById('estop-status-text').textContent = 'ARMED';
+
+      const uartPill = document.getElementById('uart-pill');
+      uartPill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-700/50 text-emerald-300';
+      uartPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span><span>UART 115200: OK</span>';
+      logSerial('SAFETY INTERLOCK RESET: Dual-tier heartbeat and NC E-Stop loop restored.', 'success');
+      updateAllViews();
+    }
+
+    // =========================================================================
+    // 6. UI RENDERING (5x6 HMI MATRIX, DECAY CHART, THERMAL MAP, VISION, DB)
+    // =========================================================================
+    function renderMatrixGrid() {
+      const grid = document.getElementById('matrix-grid');
+      grid.innerHTML = '';
+
+      let loaded = 0, discharging = 0, discharged = 0, defective = 0, notScanned = 0;
+
+      simState.slots.forEach((slot, idx) => {
+        if (slot.loaded) loaded++;
+        if (slot.status === 'DISCHARGING' || slot.status === 'PWM_STABILIZING' || slot.status === 'QUEUED') discharging++;
+        if (slot.status === 'DISCHARGED' || slot.status === 'ALREADY_DISCHARGED') discharged++;
+        if (slot.status === 'DEFECTIVE' || slot.status === 'THERMAL_TRIP') defective++;
+        if (slot.status === 'NOT_SCANNED') notScanned++;
+
+        // Styling per bay status
+        let bg = 'bg-slate-900/90 border-slate-800 text-slate-400';
+        let subText = 'EMPTY';
+
+        if (slot.status === 'LOADED') {
+          bg = 'bg-slate-800/90 border-cyan-700/60 text-cyan-200';
+          subText = `${slot.voltage.toFixed(2)}V`;
+        } else if (slot.status === 'QUEUED') {
+          bg = 'bg-sky-950/70 border-sky-500/70 text-sky-200';
+          subText = `${slot.voltage.toFixed(2)}V`;
+        } else if (slot.status === 'DISCHARGING') {
+          bg = 'bg-amber-950/70 border-amber-500 text-amber-200';
+          subText = `${slot.voltage.toFixed(2)}V`;
+        } else if (slot.status === 'PWM_STABILIZING') {
+          bg = 'bg-indigo-950/80 border-indigo-400 text-indigo-200';
+          subText = `PWM ${slot.voltage.toFixed(2)}V`;
+        } else if (slot.status === 'DISCHARGED' || slot.status === 'ALREADY_DISCHARGED') {
+          bg = 'bg-emerald-950/70 border-emerald-500 text-emerald-200';
+          subText = `${slot.voltage.toFixed(2)}V`;
+        } else if (slot.status === 'DEFECTIVE' || slot.status === 'THERMAL_TRIP') {
+          bg = 'bg-red-950/80 border-red-500 text-red-200';
+          subText = slot.status === 'THERMAL_TRIP' ? `${slot.temp}°C!` : slot.defectType.split('/')[0].toUpperCase();
+        } else if (slot.status === 'NOT_SCANNED') {
+          bg = 'bg-zinc-900 border-zinc-600 text-zinc-400';
+          subText = 'NO CLIP';
+        }
+
+        const isSelected = idx === simState.selectedSlotIndex ? 'ring-2 ring-white scale-[1.03]' : '';
+
+        const btn = document.createElement('button');
+        btn.onclick = () => {
+          simState.selectedSlotIndex = idx;
+          updateAllViews();
+        };
+        btn.className = `${bg} ${isSelected} border rounded-md p-1.5 font-mono text-left transition flex flex-col justify-between min-h-[50px] cursor-pointer`;
+        btn.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="text-[10px] font-bold">${slot.label}</span>
+            <span class="text-[9px] opacity-75">${slot.loaded ? slot.temp.toFixed(0) + '°' : ''}</span>
+          </div>
+          <div class="text-[10px] font-semibold truncate mt-1">${subText}</div>
+        `;
+        grid.appendChild(btn);
+      });
+
+      document.getElementById('count-loaded').textContent = `${loaded}/30`;
+      document.getElementById('count-discharging').textContent = discharging;
+      document.getElementById('count-discharged').textContent = discharged;
+      document.getElementById('count-defective').textContent = defective;
+      document.getElementById('count-notscanned').textContent = notScanned;
+    }
+
+    function updateSelectedSlotInspector() {
+      const slot = simState.slots[simState.selectedSlotIndex];
+      document.getElementById('insp-slot-title').textContent = `BAY ${slot.label} (CH ${String(slot.channel).padStart(2, '0')})`;
+      document.getElementById('insp-model').textContent = slot.loaded ? slot.model : 'No Cell Seated';
+      document.getElementById('insp-status-badge').textContent = slot.status;
+      document.getElementById('insp-voltage').textContent = slot.loaded && slot.clipped ? `${slot.voltage.toFixed(3)} V` : '-- V';
+      document.getElementById('insp-ir').textContent = slot.loaded && slot.clipped ? `${slot.ir} mΩ` : '-- mΩ';
+      document.getElementById('insp-temp').textContent = slot.loaded ? `${slot.temp.toFixed(1)} °C` : '-- °C';
+      document.getElementById('insp-mosfet').textContent = slot.mosfetState === 'PWM_HOLD'
+        ? `PWM HOLD (${slot.pwmDuty}% Duty)`
+        : slot.mosfetState;
+
+      drawDecayChart(slot);
+    }
+
+    function drawDecayChart(slot) {
+      const canvas = document.getElementById('decay-chart-canvas');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      // Background grid
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let y = 20; y < h; y += 25) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // 0.50V Safe Threshold Dashed Line
+      const threshY = h - (0.5 / 4.4) * (h - 20) - 10;
+      ctx.strokeStyle = '#10b981';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(0, threshY);
+      ctx.lineTo(w, threshY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#10b981';
+      ctx.font = '9px JetBrains Mono';
+      ctx.fillText('0.50V CUTOFF', 6, threshY - 4);
+
+      if (!slot.loaded || slot.history.length < 1) {
+        ctx.fillStyle = '#64748b';
+        ctx.font = '11px JetBrains Mono';
+        ctx.fillText('Awaiting ADS1115 telemetry...', 70, h / 2);
+        return;
+      }
+
+      // Draw Voltage Curve
+      ctx.strokeStyle = slot.status === 'DISCHARGED' ? '#10b981' : (slot.status === 'PWM_STABILIZING' ? '#818cf8' : '#06b6d4');
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      slot.history.forEach((v, i) => {
+        const x = (i / Math.max(1, slot.history.length - 1)) * (w - 16) + 8;
+        const y = h - (v / 4.4) * (h - 20) - 10;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function renderThermalHeatmap() {
+      const canvas = document.getElementById('thermal-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const cellW = canvas.width / 6;
+      const cellH = canvas.height / 5;
+
+      let maxTemp = 25.0;
+      let maxSlot = simState.slots[0];
+
+      simState.slots.forEach((slot, idx) => {
+        const r = Math.floor(idx / 6);
+        const c = idx % 6;
+        const t = slot.loaded ? slot.temp : 25.5;
+        if (t > maxTemp) {
+          maxTemp = t;
+          maxSlot = slot;
+        }
+
+        // Map 25°C -> 60°C to Blue -> Cyan -> Green -> Yellow -> Red
+        const norm = Math.max(0, Math.min(1, (t - 25) / 35));
+        const hue = (1 - norm) * 240;
+        ctx.fillStyle = `hsl(${hue}, 85%, 48%)`;
+        ctx.fillRect(c * cellW + 1, r * cellH + 1, cellW - 2, cellH - 2);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px JetBrains Mono';
+        ctx.fillText(slot.label, c * cellW + 6, r * cellH + 15);
+        ctx.font = '9px JetBrains Mono';
+        ctx.fillText(`${t.toFixed(1)}°`, c * cellW + 6, r * cellH + 30);
+      });
+
+      const maxValEl = document.getElementById('thermal-max-val');
+      maxValEl.textContent = `${maxTemp.toFixed(1)} °C`;
+      maxValEl.className = maxTemp >= 45 ? 'text-lg font-bold text-red-400' : 'text-lg font-bold text-emerald-400';
+      document.getElementById('thermal-max-slot').textContent = `Slot: ${maxSlot.label} (${maxTemp >= 45 ? 'TRIPPED' : 'Safe'})`;
+    }
+
+    function renderVisionCanvases() {
+      const topCanvas = document.getElementById('vision-top-canvas');
+      const mirCanvas = document.getElementById('vision-mirror-canvas');
+      if (!topCanvas || !mirCanvas) return;
+
+      const tCtx = topCanvas.getContext('2d');
+      const mCtx = mirCanvas.getContext('2d');
+      tCtx.clearRect(0, 0, topCanvas.width, topCanvas.height);
+      mCtx.clearRect(0, 0, mirCanvas.width, mirCanvas.height);
+
+      // Draw 5x6 Top-Down Bounding Boxes
+      const cw = topCanvas.width / 6;
+      const ch = topCanvas.height / 5;
+      simState.slots.forEach((slot, idx) => {
+        const r = Math.floor(idx / 6);
+        const c = idx % 6;
+        if (!slot.loaded) {
+          tCtx.strokeStyle = '#1e293b';
+          tCtx.strokeRect(c * cw + 4, r * ch + 4, cw - 8, ch - 8);
+          return;
+        }
+        tCtx.fillStyle = slot.defectType === 'Normal' ? '#1e293b' : '#450a0a';
+        tCtx.fillRect(c * cw + 4, r * ch + 4, cw - 8, ch - 8);
+        tCtx.strokeStyle = slot.defectType === 'Normal' ? '#10b981' : '#ef4444';
+        tCtx.lineWidth = 1.5;
+        tCtx.strokeRect(c * cw + 4, r * ch + 4, cw - 8, ch - 8);
+      });
+
+      // Draw 45-Degree Side Profile Mirror (Thickness check for Swelling)
+      mCtx.fillStyle = '#0f172a';
+      mCtx.fillRect(0, 0, mirCanvas.width, mirCanvas.height);
+      mCtx.strokeStyle = '#334155';
+      mCtx.beginPath();
+      mCtx.moveTo(10, 130);
+      mCtx.lineTo(250, 130);
+      mCtx.stroke();
+
+      for (let i = 0; i < 6; i++) {
+        const slot = simState.slots[i];
+        if (!slot || !slot.loaded) continue;
+        const isSwollen = slot.defectType === 'Swollen';
+        const barH = isSwollen ? 34 : 14;
+        mCtx.fillStyle = isSwollen ? '#ef4444' : '#06b6d4';
+        mCtx.fillRect(20 + i * 38, 130 - barH, 26, barH);
+        mCtx.fillStyle = '#e2e8f0';
+        mCtx.font = '8px JetBrains Mono';
+        mCtx.fillText(isSwollen ? '8.4mm!' : '3.8mm', 18 + i * 38, 130 - barH - 4);
+      }
+    }
+
+    function renderSqliteTable() {
+      const tbody = document.getElementById('sqlite-table-body');
+      tbody.innerHTML = '';
+      simState.slots.forEach(slot => {
+        const tr = document.createElement('tr');
+        let statusColor = 'text-slate-400';
+        if (slot.status === 'DISCHARGED' || slot.status === 'ALREADY_DISCHARGED') statusColor = 'text-emerald-400 font-semibold';
+        if (slot.status === 'DEFECTIVE' || slot.status === 'THERMAL_TRIP') statusColor = 'text-red-400 font-semibold';
+        if (slot.status === 'DISCHARGING') statusColor = 'text-amber-300';
+
+        tr.innerHTML = `
+          <td class="p-2.5 font-bold text-white">${slot.label}</td>
+          <td class="p-2.5">${slot.loaded ? slot.defectType : '--'}</td>
+          <td class="p-2.5">${slot.loaded && slot.clipped ? slot.initialOcv.toFixed(2) + 'V' : '--'}</td>
+          <td class="p-2.5">${slot.loaded && slot.clipped ? slot.voltage.toFixed(2) + 'V' : '--'}</td>
+          <td class="p-2.5">${slot.loaded && slot.clipped ? slot.ir + ' mΩ' : '--'}</td>
+          <td class="p-2.5">${slot.loaded ? slot.peakTemp.toFixed(1) + '°C' : '--'}</td>
+          <td class="p-2.5 ${statusColor}">${slot.status}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function exportCsvLogs() {
+      let csv = 'Bay,Channel,Model,CNN_Classification,Initial_OCV_V,Final_OCV_V,IR_mOhm,Peak_Temp_C,Status\n';
+      simState.slots.forEach(s => {
+        csv += `${s.label},${s.channel},"${s.model}",${s.defectType},${s.initialOcv},${s.voltage},${s.ir},${s.peakTemp},${s.status}\n`;
+      });
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Envirocycle_30Ch_Battery_Audit.csv';
+      a.click();
+      logSerial('SQLITE EXPORT: Downloaded Envirocycle_30Ch_Battery_Audit.csv', 'success');
+    }
+
+    // =========================================================================
+    // 7. VIEW & TAB NAVIGATION CONTROLLERS
+    // =========================================================================
+    function switchMainView(view) {
+      ['workstation', 'architecture', 'database'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+        document.getElementById(`view-${v}`).classList.remove('flex');
+        const tab = document.getElementById(`tab-${v}`);
+        tab.className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition text-slate-400 hover:text-white';
+      });
+      const target = document.getElementById(`view-${view}`);
+      target.classList.remove('hidden');
+      target.classList.add('flex');
+      document.getElementById(`tab-${view}`).className = 'px-3 py-1.5 rounded-md text-xs font-semibold transition bg-cyan-600 text-white shadow';
+
+      if (view === 'workstation') onWindowResize();
+    }
+
+    function setHmiMode(mode) {
+      simState.hmiMode = mode;
+      ['matrix', 'thermal', 'vision'].forEach(m => {
+        document.getElementById(`hmi-panel-${m}`).classList.add('hidden');
+        document.getElementById(`hmi-tab-${m}`).className = 'px-2 py-0.5 rounded text-slate-400 hover:text-white';
+      });
+      document.getElementById(`hmi-panel-${mode}`).classList.remove('hidden');
+      document.getElementById(`hmi-tab-${mode}`).className = 'px-2 py-0.5 rounded bg-cyan-600 text-white font-semibold';
+      updateAllViews();
+    }
+
+    // Architecture Diagram Component Inspector Data
+    const ARCH_DATA = {
+      rpi: {
+        title: 'Raspberry Pi 4 Model B (8GB) — Master Processing Unit',
+        desc: 'Executes OpenCV image preprocessing, TensorFlow Lite MobileNetV2 CNN inference, PyQt5 7-inch HMI dashboard rendering, MLX90640 32×24 thermal map processing, SQLite logging, and SIM7600 4G LTE SMS alerts.',
+        specs: [
+          ['Processor', 'Broadcom BCM2711 Quad-Core @ 1.5GHz'],
+          ['OS & GUI', 'Raspberry Pi OS + Python PyQt5'],
+          ['Master-Slave Bus', 'UART 115,200 baud (2s Watchdog)'],
+          ['BOM Cost', '₱11,770.38']
+        ],
+        tip: 'Keeping heavy computer vision and touchscreen rendering on the Raspberry Pi 4 prevents OS latency from interfering with safety-critical MOSFET switching on the ATmega2560.'
+      },
+      atmega: {
+        title: 'ATmega2560 Microcontroller — Deterministic Low-Level Controller',
+        desc: 'Executes real-time ADS1115 voltage acquisition via TCA9548A I2C multiplexer, Load-Step IR pulsing, 30-channel IRLZ44N MOSFET gate control, Reverse Voltage Mode PWM rebound hold (<0.5V), and 2-second heartbeat watchdog fail-safe.',
+        specs: [
+          ['Architecture', '8-bit AVR RISC @ 16 MHz'],
+          ['I/O Pins', '54 Digital I/O (15 PWM), 16 Analog'],
+          ['Cutoff Speed', '< 1.0 second upon hitting 0.50V'],
+          ['BOM Cost', '₱3,085.14']
+        ],
+        tip: 'If the Raspberry Pi freezes or UART communication drops for >2 seconds, the ATmega2560 watchdog immediately turns off all 30 MOSFETs.'
+      },
+      camera: {
+        title: 'Raspberry Pi Camera Module 3 + 45° Side-Profile Mirror',
+        desc: '12MP Sony IMX708 sensor under a 60-LED diffuse white ring light captures the entire 5×6 matrix in a single wide-field shot. A 45-degree first-surface mirror projects the battery side profile into the frame so the CNN can detect depth-based swelling.',
+        specs: [
+          ['Resolution', '12 Megapixels (720p @ 30FPS inference)'],
+          ['Defect Classes', 'Normal, Swollen, Punctured, Leaking'],
+          ['Accuracy Target', '>90% Overall, >=95% Defect Recall'],
+          ['BOM Cost', '₱2,573.23 + ₱450 LED Ring']
+        ],
+        tip: 'Why include a 45° mirror? A standard top-down 2D camera cannot reliably see battery thickness expansion (swelling). The mirror provides side-profile elevation in the same single shot!'
+      },
+      thermal: {
+        title: 'MLX90640 32×24 Infrared Thermal Camera Array',
+        desc: 'Wired directly to the Raspberry Pi 4 via I2C, capturing 768 non-contact temperature pixels across all 30 matrix slots simultaneously. Triggers software MOSFET cutoff if any cell exceeds 45°C.',
+        specs: [
+          ['Resolution', '32×24 Pixels (55° Field of View)'],
+          ['Accuracy', '±1°C (-40°C to +300°C)'],
+          ['Software Trip', '> 45.0°C Automatic MOSFET Cutoff'],
+          ['BOM Cost', '₱2,000.00 (Replaces 30 sensors)']
+        ],
+        tip: 'Using a single overhead MLX90640 thermal array eliminates 30 individual point sensors, reducing wiring complexity while providing full spatial thermal visualization.'
+      },
+      mosfet: {
+        title: '30-Channel IRLZ44N Logic-Level MOSFET Matrix',
+        desc: 'Replaces bulky mechanical relays with solid-state N-channel logic-level MOSFETs driven directly by 5V ATmega2560 GPIO pins (with 220Ω gate resistors, 10kΩ pull-downs, and 3A resettable PTC fuses).',
+        specs: [
+          ['Rating', '55V VDS, 47A Continuous ID, 0.025Ω RDS(on)'],
+          ['Rebound Control', 'PWM Reverse Voltage Mode (<0.5V)'],
+          ['Protection', '3A PTC Fuse + KSD9700 Gate Break'],
+          ['BOM Cost', '₱1,400.00 (30 pcs)']
+        ],
+        tip: 'MOSFETs enable high-frequency PWM pulsing for Reverse Voltage Mode, which holds cells below 0.5V and prevents Battery Voltage Rebound (BVR) after primary discharge.'
+      },
+      resistors: {
+        title: '30× 2.5Ω 50W Aluminum Power Resistor Load Bank',
+        desc: 'Dissipates stored residual electrical energy safely as dry heat without generating corrosive saltwater wastewater. Mounted on a large extruded aluminum heatsink.',
+        specs: [
+          ['Resistance / Power', '2.5Ω ±5%, 50W Wirewound Aluminum'],
+          ['Peak Current', '~1.68A at 4.2V nominal OCV (~7W heat)'],
+          ['Thermal Safety', '6× 12V High-CFM Fans + Heatsink'],
+          ['BOM Cost', '₱7,400.00 (30 pcs) + ₱2,000 Heatsink']
+        ],
+        tip: 'At 4.2V across 2.5Ω, maximum power dissipation per resistor is ~7.05W—well within the 50W rating (7x safety margin) for cool, reliable operation.'
+      },
+      ads1115: {
+        title: '8× ADS1115 16-Bit ADCs + TCA9548A I2C Multiplexer',
+        desc: 'Provides 32 high-precision differential/single-ended channels scaled via 10kΩ voltage dividers to measure OCV within ±0.01V accuracy and perform Load-Step IR measurement.',
+        specs: [
+          ['Resolution', '16-Bit (vs ATmega 10-bit built-in)'],
+          ['Multiplexing', 'TCA9548A 8-Ch I2C Switch (0x70–0x77)'],
+          ['IR Method', 'Load-Step Voltage Drop across 2.5Ω'],
+          ['BOM Cost', '₱1,300.00 (8 ADCs) + ₱400.00 (Mux)']
+        ],
+        tip: 'Why Load-Step IR? Pulsing the MOSFET briefly and measuring ΔV across the known 2.5Ω load eliminates the need for separate 1 kHz AC Kelvin injection circuits.'
+      },
+      ksd9700: {
+        title: 'KSD9700 55°C Hardware Thermal Switches (Fail-Safe)',
+        desc: 'Independent normally-closed bimetal thermostats wired directly into the MOSFET gate drive lines. If software fails and temperature hits 55°C, the switch physically opens the gate circuit.',
+        specs: [
+          ['Trip Threshold', '55°C ±3°C (Hardware Physical Break)'],
+          ['Redundancy Layer', 'Independent of MCU / OS Software'],
+          ['Compliance', 'IEC 62133 Thermal Runaway Protection'],
+          ['BOM Cost', '₱450.00 (3 pcs)']
+        ],
+        tip: 'Defense-in-depth safety: 45°C triggers software MOSFET cutoff via MLX90640, while 55°C triggers physical hardware cutoff via KSD9700 even if both microcontrollers crash.'
+      },
+      matrix: {
+        title: '5×6 PETG Registration Matrix & Copper Clips (30 Bays)',
+        desc: '3D-printed PETG matrix tray with metal fire barriers separating all 30 slots and spring-loaded nickel-plated copper clips that clamp onto exposed iPhone battery metal tabs.',
+        specs: [
+          ['Capacity', '30 Spent iPhone Pouch Cells per Batch'],
+          ['Fire Containment', 'Metal Slot Dividers + 3mm Polycarbonate'],
+          ['Gas Venting', 'Dedicated Fume Extraction Fan & Duct'],
+          ['BOM Cost', '₱1,000 Clips + ₱1,200 Blast Shield']
+        ],
+        tip: 'Metal fire barriers between slots prevent cell-to-cell thermal runaway propagation, while the fume extraction duct safely vents toxic electrolyte gases.'
+      },
+      sim7600: {
+        title: 'SIM7600E-H 4G LTE Module (SMS Telemetry)',
+        desc: 'Upgraded from 2G SIM800L to 4G LTE Cat-4 to ensure reliable SMS notifications on Philippine telecom networks for batch completion and thermal warnings.',
+        specs: [
+          ['Connectivity', '4G LTE Cat-4 (150Mbps DL / 50Mbps UL)'],
+          ['Power Supply', 'Dedicated 5V-to-4V 2A Buck Converter'],
+          ['Interface', 'UART AT Commands (AT+CMGF=1)'],
+          ['BOM Cost', '₱1,000.00']
+        ],
+        tip: 'Powered by a dedicated 2A buck converter on a 10A 5V rail so cellular transmission bursts never cause voltage sags on the Raspberry Pi.'
+      },
+      hmi: {
+        title: '7-Inch Capacitive Touchscreen HMI (1024×600)',
+        desc: 'Local operator interface running Python PyQt5, displaying live camera feed, 5×6 bay statuses, voltage decay curves, MLX90640 heat map, and batch counters.',
+        specs: [
+          ['Display', '7" IPS Capacitive Touch (1024×600)'],
+          ['Interface', 'HDMI Video + USB Touch'],
+          ['Framework', 'Python PyQt5'],
+          ['BOM Cost', '₱6,000.00']
+        ],
+        tip: 'Gives Envirocycle operators immediate visual verification that every battery has dropped below 0.5V—solving the blind soaking problem.'
+      },
+      sqlite: {
+        title: 'SQLite Local Telemetry Database',
+        desc: 'Zero-configuration embedded relational database storing batch IDs, timestamps, CNN defect classifications, OCV/IR values, thermal peaks, and voltage decay histories.',
+        specs: [
+          ['Engine', 'SQLite3 (C-library embedded on RPi 4)'],
+          ['Offline Ready', '100% functional without internet'],
+          ['Audit Output', 'Exportable CSV compliance reports'],
+          ['BOM Cost', 'Open-Source Software']
+        ],
+        tip: 'Ensures full audit traceability for Envirocycle Philippines Inc. even during facility internet outages.'
+      },
+      fans: {
+        title: 'Active 12V Cooling Array & Fume Extraction Duct',
+        desc: '6× 12V DC high-CFM brushless fans cool the extruded aluminum resistor heatsink, paired with an enclosure exhaust fan and ducting to vent hazardous off-gassing.',
+        specs: [
+          ['Cooling Fans', '6× 12V DC High-CFM Brushless'],
+          ['Fume Venting', 'Top-mounted Exhaust Fan + Flexible Duct'],
+          ['Power Rail', '24V-to-12V 10A Step-Down Buck Converter'],
+          ['BOM Cost', '₱1,500.00 (Fans) + ₱500.00 (Duct)']
+        ],
+        tip: 'Separates thermal heat dissipation in the lower load-bank compartment from fume extraction in the upper polycarbonate battery chamber.'
+      },
+      psu: {
+        title: 'Industrial Power Distribution System (24V / 12V / 5V)',
+        desc: '24V 20A (480W) switching power supply with 220V AC Surge Protective Device (SPD), Normally-Closed E-Stop relay loop, and isolated buck converters (12V 10A & 5V 10A).',
+        specs: [
+          ['Main Supply', '24V DC, 20A (480W) Industrial PSU'],
+          ['Buck Rails', '12V (10A Fans) & 5V (10A Logic/LTE)'],
+          ['Fault Isolation', '220V SPD + NC E-Stop Safety Loop'],
+          ['Total System BOM', '₱57,587.15']
+        ],
+        tip: 'High-current battery discharge paths are completely isolated from logic power rails to prevent electrical switching noise from corrupting 16-bit ADC readings.'
+      }
+    };
+
+    function selectArchNode(key) {
+      const data = ARCH_DATA[key];
+      if (!data) return;
+      document.getElementById('arch-title').textContent = data.title;
+      document.getElementById('arch-desc').textContent = data.desc;
+      document.getElementById('arch-defense-tip').textContent = data.tip;
+
+      const list = document.getElementById('arch-specs-list');
+      list.innerHTML = data.specs.map(([k, v]) =>
+        `<div class="flex justify-between gap-2"><span class="text-slate-400">${k}:</span><span class="text-white text-right">${v}</span></div>`
+      ).join('');
+    }
+
+    // =========================================================================
+    // 8. THREE.JS 3D CAD WORKSTATION DIGITAL TWIN (MATCHING FIGURE 3 DESIGN)
+    // =========================================================================
+    let scene, camera, renderer, workstationGroup;
+    let slotMeshes = [];
+    let blastShieldMeshes = [];
+    let fanBladeMeshes = [];
+    let isDragging = false;
+    let prevMouse = { x: 0, y: 0 };
+    let spherical = { radius: 13.5, theta: 0.72, phi: 1.05 };
+    const raycaster = new THREE.Raycaster();
+    const mouseVec = new THREE.Vector2();
+
+    function init3DWorkstation() {
+      const container = document.getElementById('cad-canvas-container');
+      const canvas = document.getElementById('cad-canvas');
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070b14);
+
+      camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 100);
+      updateCameraPosition();
+
+      renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+      // Studio CAD Lighting
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.85);
+      dirLight1.position.set(8, 14, 10);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.35);
+      dirLight2.position.set(-10, 6, -8);
+      scene.add(dirLight2);
+
+      // Subtle CAD Grid Floor
+      const gridHelper = new THREE.GridHelper(18, 18, 0x1e293b, 0x0f172a);
+      gridHelper.position.y = -3.6;
+      scene.add(gridHelper);
+
+      workstationGroup = new THREE.Group();
+      scene.add(workstationGroup);
+
+      buildCadAssembly();
+
+      // Mouse & Touch Orbit + Click Raycasting
+      canvas.addEventListener('mousedown', e => {
+        isDragging = true;
+        prevMouse = { x: e.clientX, y: e.clientY };
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+      window.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevMouse.x;
+        const dy = e.clientY - prevMouse.y;
+        spherical.theta -= dx * 0.008;
+        spherical.phi = Math.max(0.25, Math.min(Math.PI / 2 - 0.05, spherical.phi - dy * 0.008));
+        prevMouse = { x: e.clientX, y: e.clientY };
+        updateCameraPosition();
+      });
+
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        spherical.radius = Math.max(6.5, Math.min(22, spherical.radius + e.deltaY * 0.008));
+        updateCameraPosition();
+      }, { passive: false });
+
+      // Touch support
+      canvas.addEventListener('touchstart', e => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchmove', e => {
+        if (isDragging && e.touches.length === 1) {
+          const dx = e.touches[0].clientX - prevMouse.x;
+          const dy = e.touches[0].clientY - prevMouse.y;
+          spherical.theta -= dx * 0.009;
+          spherical.phi = Math.max(0.25, Math.min(Math.PI / 2 - 0.05, spherical.phi - dy * 0.009));
+          prevMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+          updateCameraPosition();
+        }
+      }, { passive: true });
+      canvas.addEventListener('touchend', () => { isDragging = false; });
+
+      // Click on 3D Battery Slot
+      canvas.addEventListener('click', e => {
+        const rect = canvas.getBoundingClientRect();
+        mouseVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        mouseVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(mouseVec, camera);
+        const hits = raycaster.intersectObjects(slotMeshes);
+        if (hits.length > 0 && hits[0].object.userData.slotIndex !== undefined) {
+          simState.selectedSlotIndex = hits[0].object.userData.slotIndex;
+          updateAllViews();
+        }
+      });
+
+      window.addEventListener('resize', onWindowResize);
+      animate3D();
+    }
+
+    function buildCadAssembly() {
+      const aluMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.75, roughness: 0.3 });
+      const darkChassisMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.5 });
+      const copperMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.25 });
+      const resistorMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7, roughness: 0.3 });
+      const pcbGreenMat = new THREE.MeshStandardMaterial({ color: 0x059669, metalness: 0.3, roughness: 0.6 });
+      const pcbBlueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.3, roughness: 0.6 });
+
+      // 1. 2020 T-SLOT ALUMINUM EXTRUSION BENCHTOP FRAME (W=5.2, H=7.0, D=4.4)
+      const W = 5.2, H = 7.0, D = 4.4, T = 0.18;
+      const postPositions = [
+        [-W/2, 0, -D/2], [W/2, 0, -D/2], [-W/2, 0, D/2], [W/2, 0, D/2]
+      ];
+      postPositions.forEach(([x, y, z]) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(T, H, T), aluMat);
+        post.position.set(x, y, z);
+        workstationGroup.add(post);
+      });
+
+      // Horizontal Frame Rails at Bottom (-3.5), Mid Deck (-0.4), and Top (+3.5)
+      [-3.4, -0.4, 3.4].forEach(y => {
+        const frontRail = new THREE.Mesh(new THREE.BoxGeometry(W, T, T), aluMat);
+        frontRail.position.set(0, y, D/2);
+        const backRail = new THREE.Mesh(new THREE.BoxGeometry(W, T, T), aluMat);
+        backRail.position.set(0, y, -D/2);
+        const leftRail = new THREE.Mesh(new THREE.BoxGeometry(T, T, D), aluMat);
+        leftRail.position.set(-W/2, y, 0);
+        const rightRail = new THREE.Mesh(new THREE.BoxGeometry(T, T, D), aluMat);
+        rightRail.position.set(W/2, y, 0);
+        workstationGroup.add(frontRail, backRail, leftRail, rightRail);
+      });
+
+      // 2. LOWER COMPARTMENT (Y = -3.4 to -0.4): HEATSINK, 30x RESISTORS, RPi4, ATMEGA2560, COOLING FANS
+      const lowerFloor = new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, 0.12, D - 0.1), darkChassisMat);
+      lowerFloor.position.set(0, -3.35, 0);
+      workstationGroup.add(lowerFloor);
+
+      // Extruded Aluminum Heatsink + 30x 2.5 Ohm 50W Power Resistors
+      const heatsink = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.35, 2.2), aluMat);
+      heatsink.position.set(-0.5, -2.9, -0.4);
+      workstationGroup.add(heatsink);
+
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 6; c++) {
+          const res = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.24), resistorMat);
+          res.position.set(-1.75 + c * 0.5, -2.62, -1.2 + r * 0.4);
+          workstationGroup.add(res);
+        }
+      }
+
+      // Raspberry Pi 4 & ATmega2560 Boards in Lower Electronics Deck
+      const rpiBoard = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.75), pcbGreenMat);
+      rpiBoard.position.set(1.6, -2.7, 0.8);
+      const megaBoard = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.12, 0.65), pcbBlueMat);
+      megaBoard.position.set(1.6, -2.7, -0.3);
+      workstationGroup.add(rpiBoard, megaBoard);
+
+      // 2x Front-Left 12V Cooling Fans (Matching Figure 3 CAD)
+      [-1.3, 0.2].forEach(fx => {
+        const fanHousing = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.22), darkChassisMat);
+        fanHousing.position.set(fx, -1.9, D/2 - 0.05);
+        workstationGroup.add(fanHousing);
+
+        const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.25, 8), aluMat);
+        rotor.rotation.x = Math.PI / 2;
+        rotor.position.set(fx, -1.9, D/2 - 0.04);
+        workstationGroup.add(rotor);
+        fanBladeMeshes.push(rotor);
+      });
+
+      // 3. MIDDLE TIER (Y = -0.3): 5x6 PETG MATRIX TRAY, METAL FIRE BARRIERS & 30 iPHONE BATTERIES
+      const midDeck = new THREE.Mesh(new THREE.BoxGeometry(W - 0.15, 0.16, D - 0.15), darkChassisMat);
+      midDeck.position.set(0, -0.32, 0);
+      workstationGroup.add(midDeck);
+
+      slotMeshes = [];
+      for (let r = 0; r < 5; r++) {
+        // Metal Fire Barrier Divider between rows
+        const barrier = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.42, 0.04), aluMat);
+        barrier.position.set(-0.2, -0.05, -1.55 + r * 0.68);
+        workstationGroup.add(barrier);
+
+        for (let c = 0; c < 6; c++) {
+          const idx = r * 6 + c;
+          const bx = -1.9 + c * 0.68;
+          const bz = -1.25 + r * 0.68;
+
+          // PETG Bay Base
+          const bayBase = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.48), darkChassisMat);
+          bayBase.position.set(bx, -0.18, bz);
+          workstationGroup.add(bayBase);
+
+          // Spring-Loaded Nickel-Plated Copper Clip
+          const clip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.12), copperMat);
+          clip.position.set(bx, -0.06, bz - 0.22);
+          workstationGroup.add(clip);
+
+          // iPhone Pouch Battery Mesh
+          const batMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.4 });
+          const batMesh = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.36), batMat);
+          batMesh.position.set(bx, -0.06, bz + 0.02);
+          batMesh.userData = { slotIndex: idx };
+          workstationGroup.add(batMesh);
+          slotMeshes.push(batMesh);
+        }
+      }
+
+      // 45-Degree First-Surface Side-Profile Mirror alongside the 5x6 Matrix
+      const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, metalness: 0.95, roughness: 0.05 });
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 3.3), mirrorMat);
+      mirror.position.set(2.15, 0.1, 0.1);
+      mirror.rotation.z = Math.PI / 4;
+      workstationGroup.add(mirror);
+
+      // 4. OVERHEAD VISION ARCH (Y = +2.8): RPi CAM 3 + 60-LED RING LIGHT + MLX90640 + FUME DUCT
+      const camHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.55, 16), darkChassisMat);
+      camHousing.position.set(-0.2, 2.75, 0.1);
+      const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 12, 24), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+      ledRing.rotation.x = Math.PI / 2;
+      ledRing.position.set(-0.2, 2.46, 0.1);
+      const thermalCam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.32), pcbBlueMat);
+      thermalCam.position.set(0.45, 2.75, 0.1);
+      workstationGroup.add(camHousing, ledRing, thermalCam);
+
+      // Fume Extraction Fan & Exhaust Duct (Top Rear)
+      const fumeFan = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.75, 0.3), darkChassisMat);
+      fumeFan.position.set(-1.5, 2.7, -D/2 + 0.2);
+      const duct = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.8, 12), aluMat);
+      duct.rotation.z = Math.PI / 2;
+      duct.position.set(-0.1, 3.05, -D/2 + 0.2);
+      workstationGroup.add(fumeFan, duct);
+
+      // 5. FRONT-RIGHT MOUNTED 7-INCH TOUCHSCREEN HMI + EMERGENCY STOP BUTTON
+      const hmiBezel = new THREE.Mesh(new THREE.BoxGeometry(1.65, 1.15, 0.22), darkChassisMat);
+      hmiBezel.position.set(1.5, -1.55, D/2 + 0.12);
+      const hmiLcd = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 0.85), new THREE.MeshBasicMaterial({ color: 0x0891b2 }));
+      hmiLcd.position.set(1.42, -1.55, D/2 + 0.24);
+      const estopCap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.15, 16), new THREE.MeshStandardMaterial({ color: 0xdc2626 }));
+      estopCap.rotation.x = Math.PI / 2;
+      estopCap.position.set(2.15, -1.45, D/2 + 0.26);
+      workstationGroup.add(hmiBezel, hmiLcd, estopCap);
+
+      // 6. 3mm CLEAR POLYCARBONATE BLAST SHIELD PANELS
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xbae6fd,
+        transparent: true,
+        opacity: 0.16,
+        roughness: 0.1,
+        metalness: 0.1
+      });
+      const sideLeft = new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.6, D - 0.2), glassMat);
+      sideLeft.position.set(-W/2, 1.5, 0);
+      const sideRight = new THREE.Mesh(new THREE.BoxGeometry(0.05, 3.6, D - 0.2), glassMat);
+      sideRight.position.set(W/2, 1.5, 0);
+      const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(W - 0.2, 3.6, 0.05), glassMat);
+      frontDoor.position.set(0, 1.5, D/2);
+      workstationGroup.add(sideLeft, sideRight, frontDoor);
+      blastShieldMeshes = [sideLeft, sideRight, frontDoor];
+    }
+
+    function update3DMaterials() {
+      if (!slotMeshes.length) return;
+      simState.slots.forEach((slot, idx) => {
+        const mesh = slotMeshes[idx];
+        mesh.visible = slot.loaded;
+        if (!slot.loaded) return;
+
+        // Swollen cell appears physically thicker in 3D CAD
+        mesh.scale.y = slot.defectType === 'Swollen' ? 2.1 : 1.0;
+
+        if (slot.status === 'DEFECTIVE' || slot.status === 'THERMAL_TRIP') {
+          mesh.material.color.setHex(0xef4444);
+        } else if (slot.status === 'DISCHARGING') {
+          mesh.material.color.setHex(0xf59e0b);
+        } else if (slot.status === 'PWM_STABILIZING') {
+          mesh.material.color.setHex(0x6366f1);
+        } else if (slot.status === 'DISCHARGED' || slot.status === 'ALREADY_DISCHARGED') {
+          mesh.material.color.setHex(0x10b981);
+        } else {
+          mesh.material.color.setHex(idx === simState.selectedSlotIndex ? 0x06b6d4 : 0x475569);
+        }
+      });
+    }
+
+    function updateCameraPosition() {
+      if (!camera) return;
+      camera.position.x = spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta);
+      camera.position.y = spherical.radius * Math.cos(spherical.phi);
+      camera.position.z = spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta);
+      camera.lookAt(0, 0, 0);
+    }
+
+    function setCameraPreset(preset) {
+      if (preset === 'iso') spherical = { radius: 13.5, theta: 0.72, phi: 1.05 };
+      if (preset === 'top') spherical = { radius: 10.5, theta: 0.02, phi: 0.35 };
+      if (preset === 'matrix') spherical = { radius: 8.8, theta: 0.45, phi: 0.78 };
+      if (preset === 'lower') spherical = { radius: 9.5, theta: -0.55, phi: 1.28 };
+      updateCameraPosition();
+    }
+
+    function toggleBlastShield() {
+      simState.blastShieldTranslucent = !simState.blastShieldTranslucent;
+      const btn = document.getElementById('btn-toggle-shield');
+      blastShieldMeshes.forEach(m => {
+        m.visible = simState.blastShieldTranslucent;
+      });
+      btn.textContent = simState.blastShieldTranslucent ? 'Blast Shield: Translucent' : 'Blast Shield: Hidden (Cutaway)';
+    }
+
+    function onWindowResize() {
+      const container = document.getElementById('cad-canvas-container');
+      if (!container || !renderer || !camera) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      const isCooling = simState.slots.some(s => s.status === 'DISCHARGING' || s.status === 'PWM_STABILIZING');
+      if (isCooling && !simState.emergencyStop) {
+        fanBladeMeshes.forEach(f => { f.rotation.y += 0.25; });
+      }
+      if (renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+
+    function updateAllViews() {
+      renderMatrixGrid();
+      updateSelectedSlotInspector();
+      renderThermalHeatmap();
+      renderVisionCanvases();
+      renderSqliteTable();
+      update3DMaterials();
+    }
+
+    // Boot Application on Window Load
+    window.onload = function () {
+      initSlots();
+      init3DWorkstation();
+      updateAllViews();
+    };
+  </script>
+</body>
+</html>

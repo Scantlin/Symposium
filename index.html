@@ -100,7 +100,7 @@
               AI-POWERED Li-ION iPHONE BATTERY DIAGNOSTIC & DRY-DISCHARGING SYSTEM
             </h1>
             <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded bg-cyan-950 text-cyan-300 border border-cyan-700/50">
-              30-CH BENCHTOP WORKSTATION
+              30-CH BENCHTOP + 30× MICRO-SERVOS
             </span>
           </div>
           <p class="text-xs text-slate-400">
@@ -126,6 +126,10 @@
 
         <!-- UART HEARTBEAT & PSU STATUS PILLS -->
         <div class="hidden xl:flex items-center gap-2 text-[11px] font-mono">
+          <div id="servo-global-pill" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-indigo-950/70 border border-indigo-700/60 text-indigo-300">
+            <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+            <span id="servo-global-label">PCA9685 SERVOS: 0° REST</span>
+          </div>
           <div id="uart-pill" class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-700/50 text-emerald-300">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
             <span>UART 115200: OK</span>
@@ -157,7 +161,7 @@
         <svg class="w-5 h-5 text-red-400 shrink-0 animate-bounce" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
         </svg>
-        <span id="safety-alert-message">EMERGENCY STOP ENGAGED: All 30 IRLZ44N MOSFET channels isolated immediately.</span>
+        <span id="safety-alert-message">EMERGENCY STOP ENGAGED: All 30 IRLZ44N MOSFET channels & PCA9685 servo rails isolated immediately.</span>
       </div>
       <button onclick="resetSafetyTrip()" class="px-3 py-1 rounded bg-red-600 hover:bg-red-500 text-white text-xs font-semibold shrink-0 transition">
         Reset Safety Interlock
@@ -178,9 +182,9 @@
           <span id="batch-id-label" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">BATCH #ENV-2026-01</span>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
-          <button onclick="runFullAutoSequence()" id="btn-auto-run" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow transition cursor-pointer">
-            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
-            <span>Auto-Run Full 6-Step Sequence</span>
+          <button onclick="toggleSystemOpen()" id="btn-system-power" aria-pressed="true" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/60 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-emerald-950/50 transition cursor-pointer">
+            <span id="power-led-dot" class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+            <span id="power-btn-label">SYSTEM OPEN: AUTO-PROCESS ON</span>
           </button>
           <select id="sim-speed-select" onchange="updateSimSpeed(this.value)" class="bg-slate-800 border border-slate-700 text-xs rounded-lg px-2 py-1.5 text-slate-200 font-mono">
             <option value="1">Speed: 1x (Real-Time Demo)</option>
@@ -202,7 +206,7 @@
             <span id="step-status-1" class="w-2 h-2 rounded-full bg-slate-600"></span>
           </div>
           <div class="text-xs font-semibold text-white leading-snug">Manual Loading & Clipping</div>
-          <div class="text-[10px] text-slate-400 mt-1">5×6 Matrix & Copper Clips</div>
+          <div class="text-[10px] text-slate-400 mt-1">Seat in Micro-Servo Cradles</div>
         </button>
 
         <!-- Step 2 -->
@@ -211,8 +215,8 @@
             <span class="text-[10px] font-mono font-bold text-cyan-400">STEP 02</span>
             <span id="step-status-2" class="w-2 h-2 rounded-full bg-slate-600"></span>
           </div>
-          <div class="text-xs font-semibold text-white leading-snug">Single-Shot Vision Inspection</div>
-          <div class="text-[10px] text-slate-400 mt-1">RPi Cam 3 + 45° Mirror CNN</div>
+          <div class="text-xs font-semibold text-white leading-snug">Servo Revolve + CNN Scan</div>
+          <div class="text-[10px] text-slate-400 mt-1">180° Cradle Flip (No Mirror)</div>
         </button>
 
         <!-- Step 3 -->
@@ -232,7 +236,7 @@
             <span id="step-status-4" class="w-2 h-2 rounded-full bg-slate-600"></span>
           </div>
           <div class="text-xs font-semibold text-white leading-snug">30-Ch Dry-Discharging</div>
-          <div class="text-[10px] text-slate-400 mt-1">IRLZ44N MOSFET & 2.5Ω 50W</div>
+          <div class="text-[10px] text-slate-400 mt-1">Servos Locked 0° + 2.5Ω 50W</div>
         </button>
 
         <!-- Step 5 -->
@@ -259,10 +263,13 @@
       <!-- STEP CONTEXT EXPLANATION BAR -->
       <div class="mt-2.5 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs">
         <div class="flex items-center gap-2 text-slate-300">
-          <span class="px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono text-[11px] font-semibold" id="active-step-badge">READY</span>
-          <span id="active-step-description">Click <strong>Step 01: Manual Loading</strong> or <strong>Auto-Run Full 6-Step Sequence</strong> to simulate a batch of 30 spent iPhone batteries.</span>
+          <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-[11px] font-semibold" id="active-step-badge">SYSTEM OPEN</span>
+          <span id="active-step-description"><strong>System Open (Armed):</strong> Insert any battery below and it will automatically clamp, revolve 180° for CNN scan, test OCV/IR, discharge &lt;0.50V, and log telemetry without clicking Run.</span>
         </div>
-        <div class="flex items-center gap-1.5">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button onclick="revolveAllServos()" id="btn-servo-sweep" class="px-2.5 py-1 rounded bg-indigo-950/90 hover:bg-indigo-900 border border-indigo-600/70 text-indigo-200 text-[11px] font-mono transition cursor-pointer" title="Test 30-channel PCA9685 PWM micro-servo revolution (0° ↔ 180°)">
+            ↻ Revolve All Servos (0°↔180°)
+          </button>
           <button onclick="simulateWatchdogDrop()" class="px-2.5 py-1 rounded bg-amber-950/80 hover:bg-amber-900 border border-amber-700/60 text-amber-300 text-[11px] font-mono transition cursor-pointer" title="Simulate Raspberry Pi crash / UART link loss (>2s cutoff)">
             Test 2s UART Watchdog
           </button>
@@ -278,15 +285,15 @@
         <div class="px-3.5 py-2.5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-slate-950/50">
           <div>
             <h2 class="text-xs font-bold uppercase tracking-wider text-white flex items-center gap-2">
-              <span>Figure 3. 3D CAD Digital Twin (Solid Edge Assembly)</span>
+              <span>Figure 3. 3D CAD Digital Twin (Per-Slot Micro-Servo Edition)</span>
             </h2>
-            <p class="text-[11px] text-slate-400">Drag to orbit • Scroll to zoom • Click any battery in the 5×6 matrix to inspect</p>
+            <p class="text-[11px] text-slate-400">Drag to orbit • Scroll to zoom • 30× individual micro-servos replace 45° mirror</p>
           </div>
           <!-- Camera Preset Buttons -->
           <div class="flex items-center gap-1 bg-slate-900 p-1 rounded-lg border border-slate-800 text-[11px]">
             <button onclick="setCameraPreset('iso')" class="px-2 py-1 rounded bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white transition">Isometric</button>
             <button onclick="setCameraPreset('top')" class="px-2 py-1 rounded hover:bg-cyan-600 text-slate-300 hover:text-white transition">Vision Arch</button>
-            <button onclick="setCameraPreset('matrix')" class="px-2 py-1 rounded hover:bg-cyan-600 text-slate-300 hover:text-white transition">5×6 Matrix</button>
+            <button onclick="setCameraPreset('matrix')" class="px-2 py-1 rounded hover:bg-cyan-600 text-slate-300 hover:text-white transition">Servo Matrix</button>
             <button onclick="setCameraPreset('lower')" class="px-2 py-1 rounded hover:bg-cyan-600 text-slate-300 hover:text-white transition">Load Bank</button>
           </div>
         </div>
@@ -298,13 +305,13 @@
           <!-- FLOATING CAD OVERLAY TELEMETRY BADGES -->
           <div class="absolute top-3 left-3 flex flex-col gap-1.5 pointer-events-none">
             <div class="bg-slate-950/85 backdrop-blur border border-slate-800 px-2.5 py-1.5 rounded-lg text-[10px] font-mono space-y-0.5">
-              <div class="text-cyan-400 font-bold">ENCLOSURE & CONTAINMENT</div>
+              <div class="text-cyan-400 font-bold">ENCLOSURE & REVOLVING MATRIX</div>
               <div class="text-slate-300">• 2020 T-Slot Aluminum Extrusion Frame</div>
               <div class="text-slate-300">• 3mm Polycarbonate Blast Shield + Fume Duct</div>
-              <div class="text-slate-300">• Metal Fire Barriers (30 Isolated Bays)</div>
+              <div class="text-indigo-300">• 30× SG90/MG90S Micro-Servos (PCA9685 PWM)</div>
             </div>
-            <div id="vision-flash-badge" class="hidden bg-cyan-950/90 border border-cyan-400 px-2.5 py-1 rounded-lg text-[11px] font-mono text-cyan-200 shadow-lg">
-              📸 RPi Cam 3 + 45° Mirror: Capturing 5×6 Matrix...
+            <div id="vision-flash-badge" class="hidden bg-indigo-950/95 border border-indigo-400 px-2.5 py-1 rounded-lg text-[11px] font-mono text-indigo-200 shadow-lg">
+              📸 Micro-Servos Revolving 0°→180° • RPi Cam 3 Multi-Angle Capture...
             </div>
           </div>
 
@@ -338,7 +345,7 @@
               <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
             </div>
             <span class="text-xs font-mono font-bold text-slate-200 tracking-wide">
-              PyQt5 HMI v2.4 — 7" Touchscreen (1024×600)
+              PyQt5 HMI v2.5 — 7" Touchscreen (1024×600)
             </span>
           </div>
 
@@ -346,7 +353,7 @@
           <div class="flex items-center gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800 text-[11px] font-mono">
             <button onclick="setHmiMode('matrix')" id="hmi-tab-matrix" class="px-2 py-0.5 rounded bg-cyan-600 text-white font-semibold">5×6 Slot Map</button>
             <button onclick="setHmiMode('thermal')" id="hmi-tab-thermal" class="px-2 py-0.5 rounded text-slate-400 hover:text-white">MLX90640 Thermal</button>
-            <button onclick="setHmiMode('vision')" id="hmi-tab-vision" class="px-2 py-0.5 rounded text-slate-400 hover:text-white">RPi Cam + 45° Mirror</button>
+            <button onclick="setHmiMode('vision')" id="hmi-tab-vision" class="px-2 py-0.5 rounded text-slate-400 hover:text-white">RPi Cam + Servo Scan</button>
           </div>
         </div>
 
@@ -380,8 +387,47 @@
           <!-- MODE A: 5x6 INTERACTIVE REGISTRATION MATRIX (30 SLOTS) -->
           <div id="hmi-panel-matrix" class="bg-slate-950/80 border border-slate-800 rounded-lg p-2.5">
             <div class="flex items-center justify-between text-[10px] font-mono text-slate-400 mb-2">
-              <span>5×6 REGISTRATION MATRIX (CLICK ANY BAY TO INSPECT / INJECT FAULT)</span>
+              <span>5×6 REGISTRATION MATRIX (CLICK ANY BAY TO INSPECT / REVOLVE SERVO)</span>
               <span>TARGET CUTOFF: &lt; 0.50 V</span>
+            </div>
+            <div class="mb-3 rounded-lg border border-cyan-800/60 bg-cyan-950/20 p-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                <div>
+                  <div class="text-xs font-bold text-cyan-300">MANUAL BATTERY INPUT</div>
+                  <p class="text-[10px] text-slate-400">Add each battery individually into a micro-servo cradle. Next available bay is auto-selected.</p>
+                </div>
+                <span id="input-capacity" class="text-[10px] font-mono text-cyan-200 bg-slate-900 px-2 py-1 rounded border border-slate-700">0 / 30 BAYS USED</span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                <label class="text-[10px] text-slate-400 font-mono">TARGET BAY
+                  <select id="input-slot" class="mt-1 w-full rounded bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white">
+                    <option value="AUTO">AUTO — NEXT EMPTY BAY</option>
+                  </select>
+                </label>
+                <label class="text-[10px] text-slate-400 font-mono">BATTERY MODEL
+                  <select id="input-model" class="mt-1 w-full rounded bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white">
+                    <option>iPhone 11</option><option>iPhone 12</option><option>iPhone 12 Mini</option>
+                    <option>iPhone 13</option><option>iPhone 13 Pro</option><option>iPhone 13 Pro Max</option>
+                    <option>iPhone 14</option><option>iPhone 14 Pro</option><option>iPhone 15</option><option>Other iPhone pouch cell</option>
+                  </select>
+                </label>
+                <label class="text-[10px] text-slate-400 font-mono">MEASURED VOLTAGE (V)
+                  <input id="input-voltage" type="number" min="0" max="5" step="0.01" value="3.80" class="mt-1 w-full rounded bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white" />
+                </label>
+                <label class="text-[10px] text-slate-400 font-mono">VISUAL CONDITION
+                  <select id="input-condition" class="mt-1 w-full rounded bg-slate-900 border border-slate-700 px-2 py-2 text-xs text-white">
+                    <option value="Normal">Normal / No visible damage</option>
+                    <option value="Swollen">Swollen</option>
+                    <option value="Punctured/Ruptured">Punctured / Ruptured</option>
+                    <option value="Leaking">Leaking</option>
+                  </select>
+                </label>
+              </div>
+              <div class="flex flex-wrap gap-2 mt-2">
+                <button onclick="addBatteryToSystem()" class="px-3 py-2 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold cursor-pointer">+ Insert Battery into System</button>
+                <button onclick="removeSelectedBattery()" class="px-3 py-2 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs cursor-pointer">Remove Selected Bay Battery</button>
+                <span id="manual-input-feedback" class="self-center text-[10px] text-emerald-300">System OPEN — inserted batteries auto-run Steps 1→6 in real time.</span>
+              </div>
             </div>
             <div id="matrix-grid" class="grid grid-cols-6 gap-1.5">
               <!-- 30 Slots populated via JS -->
@@ -418,19 +464,19 @@
             </div>
           </div>
 
-          <!-- MODE C: RASPBERRY PI CAMERA 3 + 45-DEGREE MIRROR CNN FEED -->
+          <!-- MODE C: RASPBERRY PI CAMERA 3 + PER-SLOT MICRO-SERVO MULTI-ANGLE SCAN -->
           <div id="hmi-panel-vision" class="hidden bg-slate-950/80 border border-slate-800 rounded-lg p-3">
             <div class="flex items-center justify-between text-[11px] font-mono mb-2">
-              <span class="text-cyan-300 font-semibold">RPi Camera Module 3 (12MP) + 45° Side-Profile Mirror</span>
-              <span class="text-emerald-300">MobileNetV2 TFLite CNN</span>
+              <span class="text-cyan-300 font-semibold">RPi Camera Module 3 (12MP) + Per-Slot Revolving Micro-Servos</span>
+              <span class="text-indigo-300">Direct Multi-Angle CNN (No Mirror)</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
-                <div class="text-[10px] font-mono text-slate-400 mb-1">TOP-DOWN OVERHEAD VIEW (PUNCTURE / LEAK)</div>
+                <div class="text-[10px] font-mono text-slate-400 mb-1">0° FLAT TOP-DOWN CAPTURE (FRONT FACE / LEAK)</div>
                 <canvas id="vision-top-canvas" width="260" height="160" class="w-full h-36 rounded bg-slate-950 border border-slate-800"></canvas>
               </div>
               <div class="bg-slate-900 border border-slate-800 rounded-lg p-2">
-                <div class="text-[10px] font-mono text-slate-400 mb-1">45° FIRST-SURFACE MIRROR (THICKNESS / SWELLING)</div>
+                <div class="text-[10px] font-mono text-slate-400 mb-1">90°–180° SERVO REVOLVE VIEW (BACK &amp; SWELLING)</div>
                 <canvas id="vision-mirror-canvas" width="260" height="160" class="w-full h-36 rounded bg-slate-950 border border-slate-800"></canvas>
               </div>
             </div>
@@ -463,15 +509,24 @@
                 </div>
               </div>
 
-              <div class="text-[10px] font-mono text-slate-400 flex items-center justify-between bg-slate-900/70 px-2 py-1 rounded border border-slate-800/80">
-                <span>MOSFET IRLZ44N:</span>
-                <span id="insp-mosfet" class="text-slate-300 font-semibold">OFF (0% PWM)</span>
+              <div class="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+                <div class="text-slate-400 flex items-center justify-between bg-slate-900/70 px-2 py-1 rounded border border-slate-800/80">
+                  <span>MOSFET:</span>
+                  <span id="insp-mosfet" class="text-slate-300 font-semibold">OFF</span>
+                </div>
+                <div class="text-slate-400 flex items-center justify-between bg-indigo-950/40 px-2 py-1 rounded border border-indigo-800/60">
+                  <span>SERVO:</span>
+                  <span id="insp-servo" class="text-indigo-300 font-semibold">0° (REST)</span>
+                </div>
               </div>
 
-              <!-- Interactive Fault / Condition Simulator for Defense Demo -->
+              <!-- Interactive Fault / Condition & Servo Simulator for Defense Demo -->
               <div class="pt-1">
-                <div class="text-[10px] font-mono text-slate-400 mb-1">SIMULATE BAY CONDITION (DEFENSE DEMO):</div>
+                <div class="text-[10px] font-mono text-slate-400 mb-1">SIMULATE BAY CONDITION / SERVO (DEFENSE DEMO):</div>
                 <div class="flex flex-wrap gap-1">
+                  <button onclick="revolveSelectedServo()" class="px-2 py-1 rounded bg-indigo-950 hover:bg-indigo-900 border border-indigo-600/70 text-indigo-200 text-[10px] font-mono cursor-pointer">
+                    ↻ Revolve Bay Servo
+                  </button>
                   <button onclick="injectBayScenario('swollen')" class="px-2 py-1 rounded bg-red-950 hover:bg-red-900 border border-red-700/60 text-red-200 text-[10px] font-mono cursor-pointer">
                     + Swollen
                   </button>
@@ -514,7 +569,7 @@
         <span class="text-[10px] text-slate-500">IEC 62133 & Envirocycle Pre-Treatment Audit Stream</span>
       </div>
       <div id="serial-console" class="h-24 overflow-y-auto space-y-1 text-[11px] text-slate-300 bg-black/50 p-2 rounded border border-slate-900">
-        <div class="text-slate-500">[00:00:00] SYSTEM BOOT: Raspberry Pi 4 Model B (8GB) & ATmega2560 initialized.</div>
+        <div class="text-slate-500">[00:00:00] SYSTEM BOOT: Raspberry Pi 4 Model B (8GB), ATmega2560 & Dual PCA9685 30-Ch Servo Drivers initialized.</div>
         <div class="text-emerald-400">[00:00:01] UART LINK: 115,200 baud established. 2-second heartbeat watchdog active.</div>
       </div>
     </section>
@@ -528,7 +583,7 @@
     <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 sm:p-6 shadow-xl">
       <div class="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-slate-800">
         <div>
-          <h2 class="text-base sm:text-lg font-bold text-white">Figure 5. Dual-Tier Master-Slave System Architecture</h2>
+          <h2 class="text-base sm:text-lg font-bold text-white">Figure 5. Dual-Tier Master-Slave System Architecture (30× Micro-Servo Edition)</h2>
           <p class="text-xs text-slate-400 mt-0.5">Click any subsystem block below to inspect exact Thesis Bill of Materials (BOM), electrical interfaces, and defense talking points.</p>
         </div>
         <div class="flex items-center gap-2 text-xs font-mono">
@@ -537,7 +592,7 @@
         </div>
       </div>
 
-      <!-- INTERACTIVE SVG BLOCK DIAGRAM (MATCHING FIGURE 5) -->
+      <!-- INTERACTIVE SVG BLOCK DIAGRAM (MATCHING FIGURE 5 + PCA9685 30-CH SERVOS) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5 items-start">
         <div class="lg:col-span-8 bg-slate-950 border border-slate-800 rounded-xl p-3 overflow-x-auto">
           <svg viewBox="0 0 860 520" class="w-full min-w-[680px] h-auto select-none font-mono">
@@ -553,6 +608,9 @@
               </marker>
               <marker id="arrow-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#10b981"/>
+              </marker>
+              <marker id="arrow-indigo" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#818cf8"/>
               </marker>
             </defs>
 
@@ -581,7 +639,11 @@
 
             <!-- RPi4 <-> ATmega2560 (UART) -->
             <path d="M 540 155 L 755 155 L 755 245" fill="none" stroke="#f59e0b" stroke-width="2.5" class="flow-line" marker-start="url(#arrow-amber)" marker-end="url(#arrow-amber)"/>
-            <text x="565" y="145" fill="#fcd34d" font-size="10" font-weight="bold">UART 115,200 baud (Vision, Control &amp; 2s Watchdog)</text>
+            <text x="565" y="145" fill="#fcd34d" font-size="10" font-weight="bold">UART 115,200 baud (Vision, Servo Cmd &amp; Watchdog)</text>
+
+            <!-- ATmega2560 -> PCA9685 30-Ch Micro-Servos -> 5x6 Matrix -->
+            <path d="M 655 270 L 210 270" fill="none" stroke="#818cf8" stroke-width="2.2" marker-end="url(#arrow-indigo)"/>
+            <text x="240" y="226" fill="#c7d2fe" font-size="9.5" font-weight="bold">I2C → 2× PCA9685 PWM → 30× Micro-Servos (0°↔180°)</text>
 
             <!-- 5x6 Matrix -> Sensing Path -> ADS1115 -->
             <path d="M 110 340 L 110 385 L 145 385" fill="none" stroke="#10b981" stroke-width="2" marker-end="url(#arrow-emerald)"/>
@@ -619,7 +681,7 @@
             <g onclick="selectArchNode('camera')" class="cursor-pointer hover:opacity-90">
               <rect x="310" y="18" width="170" height="56" rx="8" fill="#0f172a" stroke="#06b6d4" stroke-width="2"/>
               <text x="395" y="41" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">RPi Camera Module 3</text>
-              <text x="395" y="57" text-anchor="middle" fill="#67e8f9" font-size="9.5">12MP + 45° Side Mirror</text>
+              <text x="395" y="57" text-anchor="middle" fill="#67e8f9" font-size="9.5">12MP Overhead (No Mirror)</text>
             </g>
 
             <!-- 2. MLX90640 Thermal Camera -->
@@ -645,16 +707,16 @@
 
             <!-- 5. SQLite DB -->
             <g onclick="selectArchNode('sqlite')" class="cursor-pointer hover:opacity-90">
-              <rect x="278" y="235" width="135" height="52" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.8"/>
-              <text x="345" y="257" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="bold">SQLite Database</text>
-              <text x="345" y="272" text-anchor="middle" fill="#6ee7b7" font-size="9">Local Audit &amp; Decay Logs</text>
+              <rect x="278" y="210" width="135" height="46" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.8"/>
+              <text x="345" y="230" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="bold">SQLite Database</text>
+              <text x="345" y="244" text-anchor="middle" fill="#6ee7b7" font-size="9">Local Audit &amp; Decay Logs</text>
             </g>
 
             <!-- 6. SIM7600 4G LTE -->
             <g onclick="selectArchNode('sim7600')" class="cursor-pointer hover:opacity-90">
-              <rect x="425" y="235" width="145" height="52" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.8"/>
-              <text x="497" y="257" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="bold">SIM7600 4G LTE</text>
-              <text x="497" y="272" text-anchor="middle" fill="#6ee7b7" font-size="9">Real-Time SMS Alerts</text>
+              <rect x="425" y="210" width="145" height="46" rx="8" fill="#0f172a" stroke="#10b981" stroke-width="1.8"/>
+              <text x="497" y="230" text-anchor="middle" fill="#ffffff" font-size="10.5" font-weight="bold">SIM7600 4G LTE</text>
+              <text x="497" y="244" text-anchor="middle" fill="#6ee7b7" font-size="9">Real-Time SMS Alerts</text>
             </g>
 
             <!-- 7. ATmega2560 Slave -->
@@ -664,11 +726,13 @@
               <text x="747" y="292" text-anchor="middle" fill="#fde68a" font-size="9.5">Low-Level Real-Time Control</text>
             </g>
 
-            <!-- 8. 5x6 Matrix Tray -->
+            <!-- 8. 5x6 Matrix Tray + 30x Micro-Servos -->
             <g onclick="selectArchNode('matrix')" class="cursor-pointer hover:opacity-90">
-              <rect x="20" y="275" width="175" height="65" rx="8" fill="#0f172a" stroke="#e2e8f0" stroke-width="2"/>
-              <text x="107" y="301" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">5×6 Matrix Tray (30)</text>
-              <text x="107" y="317" text-anchor="middle" fill="#cbd5e1" font-size="9.5">Copper Clips + Fire Barriers</text>
+              <rect x="20" y="258" width="190" height="82" rx="8" fill="#1e1b4b" stroke="#818cf8" stroke-width="2.2"/>
+              <text x="115" y="282" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">5×6 Servo Matrix (30)</text>
+              <text x="115" y="298" text-anchor="middle" fill="#c7d2fe" font-size="9.5">30× SG90/MG90S Cradles</text>
+              <text x="115" y="313" text-anchor="middle" fill="#a5b4fc" font-size="9">2× PCA9685 + Copper Clips</text>
+              <text x="115" y="327" text-anchor="middle" fill="#94a3b8" font-size="8.5">0°↔180° Revolve (No Mirror)</text>
             </g>
 
             <!-- 9. ADS1115 ADCs -->
@@ -724,15 +788,15 @@
             <div class="inline-block px-2.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[11px] font-mono">
               SUBSYSTEM SPECIFICATION
             </div>
-            <h3 id="arch-title" class="text-base font-bold text-white">Raspberry Pi 4 Model B (8GB) — Master Unit</h3>
+            <h3 id="arch-title" class="text-base font-bold text-white">5×6 Micro-Servo Matrix (30× SG90/MG90S + 2× PCA9685)</h3>
             <p id="arch-desc" class="text-xs text-slate-300 leading-relaxed">
-              Handles computationally intensive tasks isolated from real-time electrical loops: captures single-shot 720p/12MP images from the Raspberry Pi Camera Module 3, runs OpenCV contour extraction and TensorFlow Lite MobileNetV2 CNN inference, renders the PyQt5 7-inch touchscreen HMI, processes the MLX90640 32×24 thermal heat map, logs telemetry to SQLite, and dispatches 4G LTE SMS alerts via the SIM7600 module.
+              Replaces the 45-degree side mirror with 30 individual micro-servo cradles driven over I2C by two daisy-chained PCA9685 16-channel PWM controllers. During Step 2 Vision Inspection, each servo revolves its pouch battery cradle (0° ↔ 180°) directly under the overhead Raspberry Pi Camera Module 3, then locks flat at 0° before high-current MOSFET discharging starts.
             </p>
             <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 space-y-1.5 font-mono text-xs" id="arch-specs-list">
-              <div class="flex justify-between"><span class="text-slate-400">SoC:</span><span class="text-white">Broadcom BCM2711 Quad-Core @ 1.5GHz</span></div>
-              <div class="flex justify-between"><span class="text-slate-400">UART Link:</span><span class="text-amber-300">115,200 baud + 2s Heartbeat Watchdog</span></div>
-              <div class="flex justify-between"><span class="text-slate-400">AI Runtime:</span><span class="text-emerald-300">TensorFlow Lite (MobileNetV2 CNN)</span></div>
-              <div class="flex justify-between"><span class="text-slate-400">BOM Cost:</span><span class="text-cyan-300">₱11,770.38 (Starter Kit)</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Actuators:</span><span class="text-white">30× SG90 / MG90S Micro-Servos</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Driver Bus:</span><span class="text-indigo-300">2× PCA9685 16-Ch I2C PWM</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Safety Interlock:</span><span class="text-emerald-300">Locked at 0° during Step 4/5</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Advantage:</span><span class="text-cyan-300">Direct 180° CNN Scan (No Mirror)</span></div>
             </div>
           </div>
 
@@ -741,7 +805,7 @@
               <span>🎓 Thesis Defense Highlight</span>
             </div>
             <p id="arch-defense-tip" class="text-slate-300 text-[11px] leading-relaxed">
-              Why dual-tier? Running Linux on the Raspberry Pi introduces OS scheduling jitter. Offloading MOSFET switching and 0.5V cutoff loops to the deterministic 16 MHz ATmega2560 ensures &lt;1 second cutoff response and zero thermal runaway risk even if the UI freezes.
+              Why per-slot micro-servos instead of a mirror? Revolving each cell directly under the overhead camera eliminates mirror reflection distortion and parallax errors, captures front, back, and edge swelling profiles, and uses only 2 I2C pins via PCA9685 boards.
             </p>
           </div>
         </div>
@@ -805,7 +869,7 @@
               <span>SYSTEM READY</span>
             </div>
             <p class="text-slate-300 font-mono text-[11px]">
-              [ENVIROCYCLE WORKSTATION] Online. 30-Channel Matrix Ready. 24V PDU &amp; MLX90640 Thermal Array Nominal.
+              [ENVIROCYCLE WORKSTATION] Online. 30-Channel Micro-Servo Matrix Ready. 24V PDU &amp; MLX90640 Thermal Array Nominal.
             </p>
           </div>
         </div>
@@ -818,7 +882,7 @@
   <!-- ===================================================================== -->
   <script>
     // =========================================================================
-    // 1. SYSTEM STATE & 30-CHANNEL MATRIX DATA MODEL (EXACT MANUSCRIPT SPECS)
+    // 1. SYSTEM STATE & 30-CHANNEL MATRIX DATA MODEL (WITH PER-SLOT SERVOS)
     // =========================================================================
     const ROWS = ['A', 'B', 'C', 'D', 'E']; // 5 Rows
     const COLS = [1, 2, 3, 4, 5, 6];       // 6 Columns = 30 Bays
@@ -830,19 +894,21 @@
 
     let simState = {
       currentStep: 0,
-      autoRunning: false,
+      systemOpen: true,
       simSpeed: 5,
       emergencyStop: false,
       watchdogTripped: false,
       selectedSlotIndex: 0,
       hmiMode: 'matrix',
       blastShieldTranslucent: true,
+      servoSweeping: false,
+      servoSweepPhase: 0,
       elapsedSeconds: 0,
       slots: [],
       smsLogs: []
     };
 
-    // Initialize 30 Matrix Slots
+    // Initialize 30 Matrix Slots (Each with its own micro-servo & real-time state machine timer)
     function initSlots() {
       simState.slots = [];
       for (let r = 0; r < 5; r++) {
@@ -864,79 +930,225 @@
             ir: 0,
             temp: 26.5,
             peakTemp: 26.5,
+            servoAngle: 0,
+            targetServoAngle: 0,
+            servoLocked: false,
+            stageElapsedMs: 0,
+            holdElapsedMs: 0,
             mosfetState: 'OFF', // OFF, DISCHARGING, PWM_HOLD, TRIPPED_SW, TRIPPED_HW
             pwmDuty: 0,
-            status: 'EMPTY', // EMPTY, LOADED, DEFECTIVE, ALREADY_DISCHARGED, DISCHARGING, PWM_STABILIZING, DISCHARGED, THERMAL_TRIP, NOT_SCANNED
+            status: 'EMPTY',
             history: []
           });
         }
       }
     }
 
-    // =========================================================================
-    // 2. CONSOLE & SMS LOGGING HELPERS
-    // =========================================================================
-    function logSerial(msg, type = 'info') {
-      const consoleEl = document.getElementById('serial-console');
-      const now = new Date();
-      const ts = now.toTimeString().split(' ')[0];
-      const colorMap = {
-        info: 'text-slate-300',
-        cyan: 'text-cyan-300',
-        success: 'text-emerald-400',
-        warn: 'text-amber-300',
-        error: 'text-red-400 font-semibold'
-      };
-      const line = document.createElement('div');
-      line.className = colorMap[type] || 'text-slate-300';
-      line.textContent = `[${ts}] ${msg}`;
-      consoleEl.appendChild(line);
-      consoleEl.scrollTop = consoleEl.scrollHeight;
+    // Persistent System Open / Auto-Process Switch (Armed by default; stays open for continuous battery loading)
+    function toggleSystemOpen() {
+      if (simState.emergencyStop || simState.watchdogTripped) {
+        logSerial('POWER BLOCKED: Reset Safety Interlock / E-Stop before toggling System Open.', 'error');
+        return;
+      }
+      simState.systemOpen = !simState.systemOpen;
+      updateSystemPowerUI();
+
+      if (simState.systemOpen) {
+        logSerial('SYSTEM OPEN: Real-time auto-processing armed. Any inserted or staged batteries execute Steps 1→6 immediately.', 'success');
+        simState.slots.forEach(slot => {
+          if (slot.loaded && (slot.status === 'LOADED' || slot.status === 'QUEUED')) {
+            runPerBayAutoPipeline(slot.index);
+          }
+        });
+      } else {
+        logSerial('SYSTEM STANDBY (CLOSED): New batteries can be staged in cradles without auto-starting.', 'warn');
+        updateStepIndicators(0, '<strong>System Standby (Closed):</strong> Click <strong>SYSTEM OPEN: AUTO-PROCESS ON</strong> once to arm real-time automatic processing.');
+      }
     }
 
-    function sendSmsAlert(message, severity = 'normal') {
-      const now = new Date();
-      const ts = now.toTimeString().split(' ')[0];
-      simState.smsLogs.unshift({ time: ts, message, severity });
-      document.getElementById('sms-badge').textContent = simState.smsLogs.length;
+    function updateSystemPowerUI() {
+      const btn = document.getElementById('btn-system-power');
+      const dot = document.getElementById('power-led-dot');
+      const label = document.getElementById('power-btn-label');
+      const feedback = document.getElementById('manual-input-feedback');
+      if (!btn) return;
 
-      const feed = document.getElementById('sms-feed-container');
-      const borderClass = severity === 'critical' ? 'border-red-500/70 bg-red-950/30' : 'border-emerald-700/50 bg-slate-950';
-      const card = document.createElement('div');
-      card.className = `${borderClass} border rounded-lg p-3 text-xs space-y-1 transition`;
-      card.innerHTML = `
-        <div class="flex justify-between text-[10px] font-mono text-slate-400">
-          <span>SIM7600E-H → Facility Manager</span>
-          <span>${ts}</span>
-        </div>
-        <p class="text-slate-200 font-mono text-[11px]">${message}</p>
-      `;
-      feed.prepend(card);
-      logSerial(`SIM7600 4G LTE SMS SENT: "${message}"`, severity === 'critical' ? 'error' : 'cyan');
-    }
-
-    // =========================================================================
-    // 3. 6-STEP OPERATIONAL PROCESS EXECUTION (MATCHING MANUSCRIPT PAGE 50-52)
-    // =========================================================================
-    function updateStepIndicators(activeStep, descText) {
-      simState.currentStep = activeStep;
-      document.getElementById('active-step-badge').textContent = activeStep > 0 ? `STEP 0${activeStep}` : 'READY';
-      document.getElementById('active-step-description').innerHTML = descText;
-
-      for (let i = 1; i <= 6; i++) {
-        const card = document.getElementById(`step-card-${i}`);
-        const dot = document.getElementById(`step-status-${i}`);
-        card.classList.remove('border-cyan-400', 'bg-cyan-950/30', 'border-emerald-500/60');
-        dot.className = 'w-2 h-2 rounded-full bg-slate-600';
-
-        if (i < activeStep) {
-          card.classList.add('border-emerald-500/60');
-          dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        } else if (i === activeStep) {
-          card.classList.add('border-cyan-400', 'bg-cyan-950/30');
-          dot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping';
+      btn.setAttribute('aria-pressed', String(simState.systemOpen));
+      if (simState.systemOpen) {
+        btn.className = 'px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/60 text-white text-xs font-bold flex items-center gap-2 shadow-lg shadow-emerald-950/50 transition cursor-pointer';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-white animate-pulse';
+        label.textContent = 'SYSTEM OPEN: AUTO-PROCESS ON';
+        if (feedback) {
+          feedback.className = 'self-center text-[10px] text-emerald-300';
+          feedback.textContent = 'System OPEN — inserted batteries auto-run Steps 1→6 in real time.';
+        }
+      } else {
+        btn.className = 'px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 text-xs font-bold flex items-center gap-2 transition cursor-pointer';
+        dot.className = 'w-2.5 h-2.5 rounded-full bg-slate-500';
+        label.textContent = 'SYSTEM CLOSED: CLICK TO OPEN';
+        if (feedback) {
+          feedback.className = 'self-center text-[10px] text-amber-300';
+          feedback.textContent = 'System STANDBY — batteries will stage until you toggle System Open.';
         }
       }
+    }
+
+    // Immediate Real-Time Entry Point for Newly Inserted Batteries
+    function runPerBayAutoPipeline(slotIndex) {
+      const slot = simState.slots[slotIndex];
+      if (!slot || !slot.loaded || !simState.systemOpen || simState.emergencyStop || simState.watchdogTripped) return;
+
+      slot.clipped = true;
+      slot.servoLocked = false;
+      slot.targetServoAngle = 0;
+      slot.stageElapsedMs = 0;
+      slot.holdElapsedMs = 0;
+      slot.status = 'CLAMPING';
+      slot.mosfetState = 'OFF';
+      slot.pwmDuty = 0;
+
+      updateStepIndicators(1, `<strong>Step 1 [Bay ${slot.label}]:</strong> Spring-loaded copper clips engaged. Starting real-time 180° servo CNN scan...`);
+      logSerial(`REAL-TIME STEP 1 [Bay ${slot.label}]: ${slot.model} seated & copper clips engaged.`, 'cyan');
+      updateAllViews();
+    }
+
+    // Per-Slot Micro-Servo Controls (PCA9685 PWM)
+    function revolveAllServos() {
+      if (simState.emergencyStop || simState.watchdogTripped) {
+        logSerial('SERVO BLOCKED: Reset Safety Interlock / E-Stop first.', 'error');
+        return;
+      }
+      const activeDischarge = simState.slots.some(s => s.servoLocked || s.status === 'DISCHARGING' || s.status === 'PWM_STABILIZING');
+      if (activeDischarge) {
+        logSerial('SAFETY INTERLOCK: Micro-servos locked at 0° during active MOSFET discharging.', 'warn');
+        return;
+      }
+      simState.servoSweeping = !simState.servoSweeping;
+      const btn = document.getElementById('btn-servo-sweep');
+      if (simState.servoSweeping) {
+        simState.servoSweepPhase = 0;
+        btn.textContent = '⏹ Stop Servo Sweep';
+        document.getElementById('servo-global-label').textContent = 'PCA9685 SERVOS: SWEEP 0°↔180°';
+        logSerial('PCA9685 PWM: Revolving all 30 micro-servo cradles 0° ↔ 180° for multi-angle inspection.', 'cyan');
+      } else {
+        simState.slots.forEach(s => { s.targetServoAngle = 0; });
+        btn.textContent = '↻ Revolve All Servos (0°↔180°)';
+        document.getElementById('servo-global-label').textContent = 'PCA9685 SERVOS: 0° REST';
+        logSerial('PCA9685 PWM: All 30 micro-servos returned to 0° flat rest position.', 'info');
+      }
+    }
+
+    function revolveSelectedServo() {
+      if (simState.emergencyStop || simState.watchdogTripped) return;
+      const slot = simState.slots[simState.selectedSlotIndex];
+      if (slot.servoLocked || slot.status === 'DISCHARGING' || slot.status === 'PWM_STABILIZING') {
+        logSerial(`SAFETY INTERLOCK [Bay ${slot.label}]: Servo locked at 0° during active discharge.`, 'warn');
+        return;
+      }
+      simState.servoSweeping = false;
+      document.getElementById('btn-servo-sweep').textContent = '↻ Revolve All Servos (0°↔180°)';
+      slot.targetServoAngle = slot.targetServoAngle === 0 ? 180 : (slot.targetServoAngle === 180 ? 90 : 0);
+      document.getElementById('servo-global-label').textContent = `BAY ${slot.label} SERVO: ${slot.targetServoAngle}°`;
+      logSerial(`SERVO [Bay ${slot.label}]: Revolved cradle to ${slot.targetServoAngle}° for overhead camera angle.`, 'cyan');
+      updateAllViews();
+    }
+
+    // Manual insertion: one battery per selected/next-empty matrix bay.
+    function refreshInputBayOptions() {
+      const select = document.getElementById('input-slot');
+      if (!select) return;
+      const previous = select.value;
+      select.innerHTML = '<option value="AUTO">AUTO — NEXT EMPTY BAY</option>';
+      simState.slots.forEach((slot, idx) => {
+        if (!slot.loaded) {
+          const option = document.createElement('option');
+          option.value = String(idx);
+          option.textContent = `BAY ${slot.label} — EMPTY`;
+          select.appendChild(option);
+        }
+      });
+      if ([...select.options].some(o => o.value === previous)) select.value = previous;
+      const used = simState.slots.filter(slot => slot.loaded).length;
+      document.getElementById('input-capacity').textContent = `${used} / 30 BAYS USED`;
+    }
+
+    function addBatteryToSystem() {
+      if (simState.emergencyStop || simState.watchdogTripped) {
+        logSerial('BATTERY INSERTION BLOCKED: Safety interlock is active.', 'error');
+        return;
+      }
+      const select = document.getElementById('input-slot');
+      const requested = select.value;
+      let index = requested === 'AUTO'
+        ? simState.slots.findIndex(slot => !slot.loaded)
+        : Number(requested);
+      if (index < 0 || index >= simState.slots.length || simState.slots[index].loaded) {
+        document.getElementById('manual-input-feedback').textContent = 'No empty bay available. Remove a battery or reset the batch.';
+        return;
+      }
+
+      const voltage = Number(document.getElementById('input-voltage').value);
+      if (!Number.isFinite(voltage) || voltage < 0 || voltage > 5) {
+        document.getElementById('manual-input-feedback').textContent = 'Enter a valid voltage from 0.00 to 5.00 V.';
+        return;
+      }
+      const slot = simState.slots[index];
+      slot.model = document.getElementById('input-model').value;
+      slot.defectType = document.getElementById('input-condition').value;
+      slot.loaded = true;
+      slot.clipped = true;
+      slot.visionChecked = false;
+      slot.lockedOut = false;
+      slot.initialOcv = voltage;
+      slot.voltage = voltage;
+      slot.ir = Math.floor(85 + Math.random() * 110);
+      slot.temp = 26.5 + Math.random() * 1.5;
+      slot.peakTemp = slot.temp;
+      slot.servoAngle = 0;
+      slot.targetServoAngle = 0;
+      slot.servoLocked = false;
+      slot.stageElapsedMs = 0;
+      slot.holdElapsedMs = 0;
+      slot.status = 'LOADED';
+      slot.mosfetState = 'OFF';
+      slot.pwmDuty = 0;
+      slot.history = [voltage];
+      simState.selectedSlotIndex = index;
+
+      const feedback = document.getElementById('manual-input-feedback');
+      feedback.textContent = simState.systemOpen
+        ? `${slot.model} inserted at Bay ${slot.label} — executing Steps 1→6 live...`
+        : `${slot.model} staged at Bay ${slot.label} (System Closed — click System Open to run).`;
+      logSerial(`MANUAL INSERT: ${slot.model}, ${voltage.toFixed(2)}V, condition=${slot.defectType}, Bay ${slot.label}.`, 'success');
+      refreshInputBayOptions();
+      updateAllViews();
+      if (![...select.options].some(o => o.value === requested)) select.value = 'AUTO';
+
+      if (simState.systemOpen) {
+        runPerBayAutoPipeline(index);
+      }
+    }
+
+    function removeSelectedBattery() {
+      const slot = simState.slots[simState.selectedSlotIndex];
+      if (!slot || !slot.loaded) {
+        document.getElementById('manual-input-feedback').textContent = 'Selected bay is already empty.';
+        return;
+      }
+      const bay = slot.label;
+      simState.slots[simState.selectedSlotIndex] = {
+        index: slot.index, label: slot.label, channel: slot.channel,
+        loaded: false, clipped: false, model: IPHONE_MODELS[slot.index % IPHONE_MODELS.length],
+        defectType: 'Normal', visionChecked: false, lockedOut: false,
+        initialOcv: 0, voltage: 0, ir: 0, temp: 26.5, peakTemp: 26.5,
+        servoAngle: 0, targetServoAngle: 0, servoLocked: false,
+        stageElapsedMs: 0, holdElapsedMs: 0,
+        mosfetState: 'OFF', pwmDuty: 0, status: 'EMPTY', history: []
+      };
+      document.getElementById('manual-input-feedback').textContent = `Battery removed from Bay ${bay}.`;
+      logSerial(`OPERATOR ACTION: Battery removed from Bay ${bay}.`, 'warn');
+      refreshInputBayOptions();
+      updateAllViews();
     }
 
     function executeStep(step) {
@@ -945,113 +1157,74 @@
         return;
       }
 
-      // STEP 1: MANUAL LOADING AND CLIPPING
+      // STEP 1: OPERATOR-DRIVEN MANUAL LOADING AND CLIPPING
       if (step === 1) {
-        initSlots();
-        // Realistic batch of 30 spent iPhone cells from Envirocycle drum:
-        // ~23 viable cells (3.2V - 4.15V), 3 already discharged (<0.5V), 3 defective (Swollen, Punctured, Leaking), 1 misaligned clip
-        const defectMap = {
-          4: 'Swollen',
-          13: 'Punctured/Ruptured',
-          22: 'Leaking'
-        };
-        const alreadyLow = [2, 17, 27];
-        const misalignIdx = 25;
-
-        simState.slots.forEach((slot, idx) => {
-          slot.loaded = true;
-          slot.clipped = idx !== misalignIdx;
-          slot.temp = 26.5 + Math.random() * 1.5;
-          slot.peakTemp = slot.temp;
-
-          if (defectMap[idx]) {
-            slot.defectType = defectMap[idx];
-            slot.initialOcv = +(3.65 + Math.random() * 0.45).toFixed(2);
-          } else if (alreadyLow.includes(idx)) {
-            slot.defectType = 'Normal';
-            slot.initialOcv = +(0.22 + Math.random() * 0.21).toFixed(2);
-          } else {
-            slot.defectType = 'Normal';
-            slot.initialOcv = +(3.45 + Math.random() * 0.72).toFixed(2);
-          }
-          slot.voltage = slot.initialOcv;
-          slot.ir = Math.floor(85 + Math.random() * 110);
-          slot.status = 'LOADED';
-          slot.history = [slot.voltage];
+        const loadedCount = simState.slots.filter(slot => slot.loaded).length;
+        if (loadedCount === 0) {
+          logSerial('STEP 1 BLOCKED: Insert at least one battery using the Manual Battery Input panel.', 'warn');
+          document.getElementById('manual-input-feedback').textContent = 'No batteries loaded yet. Insert a battery first.';
+          return;
+        }
+        simState.slots.forEach(slot => {
+          if (!slot.loaded) return;
+          slot.clipped = true;
+          slot.targetServoAngle = 0;
+          slot.stageElapsedMs = 0;
+          slot.status = 'CLAMPING';
+          slot.history = slot.history?.length ? slot.history : [slot.voltage];
         });
-
-        updateStepIndicators(1, '<strong>Step 1 Complete:</strong> Operator manually seated 30 spent iPhone batteries into the 5×6 PETG matrix and engaged spring-loaded copper clips.');
-        logSerial('STEP 1: 30 spent iPhone pouch batteries loaded into 5×6 registration matrix.', 'cyan');
+        updateStepIndicators(1, `<strong>Step 1 Complete:</strong> Operator seated ${loadedCount} battery/batteries into individual micro-servo cradles and clamped copper clips.`);
+        logSerial(`STEP 1: Operator confirmed ${loadedCount} manually inserted battery/batteries.`, 'cyan');
         updateAllViews();
       }
 
-      // STEP 2: SINGLE-SHOT MACHINE VISION INSPECTION (SAFETY LOCKOUT)
+      // STEP 2: PER-SLOT MICRO-SERVO REVOLVE + MULTI-ANGLE CNN VISION INSPECTION
       else if (step === 2) {
-        if (!simState.slots[0].loaded) executeStep(1);
-
-        const flashBadge = document.getElementById('vision-flash-badge');
-        flashBadge.classList.remove('hidden');
-        setTimeout(() => flashBadge.classList.add('hidden'), 1800);
-
-        let defectCount = 0;
+        if (!simState.slots.some(slot => slot.loaded)) {
+          logSerial('STEP 2 BLOCKED: No batteries in the matrix. Insert batteries first.', 'warn');
+          return;
+        }
         simState.slots.forEach(slot => {
-          slot.visionChecked = true;
-          if (slot.defectType !== 'Normal') {
-            slot.lockedOut = true;
-            slot.status = 'DEFECTIVE';
-            slot.mosfetState = 'LOCKED_OUT';
-            defectCount++;
-            logSerial(`CNN ALERT [Bay ${slot.label}]: Defect "${slot.defectType}" detected! UART Lockout sent to ATmega2560.`, 'error');
-          }
+          if (!slot.loaded) return;
+          slot.status = 'SERVO_SCAN';
+          slot.stageElapsedMs = 800;
+          slot.targetServoAngle = 180;
         });
-
-        updateStepIndicators(2, `<strong>Step 2 Complete:</strong> RPi Camera 3 + 45° mirror single-shot CNN classified 30 cells. <strong>${defectCount} critical defects</strong> locked out via UART.`);
-        logSerial(`STEP 2: MobileNetV2 CNN inference finished (42ms). ${defectCount} defective bays isolated.`, 'warn');
+        updateStepIndicators(2, '<strong>Step 2 Active:</strong> Per-slot micro-servos revolving 0° → 180° → 0° under RPi Cam 3 for multi-angle CNN vision inspection.');
+        logSerial('STEP 2: PCA9685 commanding per-slot micro-servos 0° → 180° for multi-angle overhead CNN capture...', 'cyan');
         updateAllViews();
       }
 
       // STEP 3: AUTOMATED ELECTRICAL DIAGNOSTICS (OCV & LOAD-STEP IR)
       else if (step === 3) {
-        if (!simState.slots[0].visionChecked) executeStep(2);
-
-        let queued = 0;
-        let alreadyDone = 0;
-        let notScanned = 0;
-
+        if (!simState.slots.some(slot => slot.loaded)) {
+          logSerial('STEP 3 BLOCKED: No batteries available for diagnostics.', 'warn');
+          return;
+        }
         simState.slots.forEach(slot => {
-          if (slot.lockedOut) return;
-
-          if (!slot.clipped) {
-            slot.status = 'NOT_SCANNED';
-            slot.voltage = 0;
-            slot.ir = 0;
-            notScanned++;
-            logSerial(`DIAG [Bay ${slot.label}]: Open circuit / tab misalignment -> Marked NOT SCANNED.`, 'warn');
-            return;
-          }
-
-          // ADS1115 16-bit OCV + Load-Step IR pulse across 2.5 Ohm resistor
-          if (slot.voltage < 0.5) {
-            slot.status = 'ALREADY_DISCHARGED';
-            alreadyDone++;
-          } else {
-            slot.status = 'QUEUED';
-            queued++;
-          }
+          if (!slot.loaded || slot.lockedOut) return;
+          slot.targetServoAngle = 0;
+          slot.status = 'DIAGNOSTICS';
+          slot.stageElapsedMs = 2600;
         });
-
-        updateStepIndicators(3, `<strong>Step 3 Complete:</strong> ADS1115 16-bit ADCs &amp; Load-Step IR pulsed all viable bays. <strong>${queued} queued</strong>, ${alreadyDone} already &lt;0.5V, ${notScanned} not scanned.`);
-        logSerial(`STEP 3: Diagnostics complete via TCA9548A I2C mux. Queued ${queued} live cells (>=0.5V) for discharge.`, 'cyan');
+        updateStepIndicators(3, '<strong>Step 3 Active:</strong> ADS1115 16-bit ADCs &amp; Load-Step IR pulsing viable bays across 2.5Ω resistor.');
+        logSerial('STEP 3: Diagnostics running via TCA9548A I2C mux...', 'cyan');
         updateAllViews();
       }
 
-      // STEP 4: AUTOMATED 30-CHANNEL DRY-DISCHARGING
+      // STEP 4: AUTOMATED 30-CHANNEL DRY-DISCHARGING (SERVOS LOCKED AT 0°)
       else if (step === 4) {
-        if (simState.currentStep < 3) executeStep(3);
+        simState.servoSweeping = false;
+        document.getElementById('btn-servo-sweep').textContent = '↻ Revolve All Servos (0°↔180°)';
+        document.getElementById('servo-global-label').textContent = 'PCA9685 SERVOS: 0° LOCKED';
 
         let activeCount = 0;
         simState.slots.forEach(slot => {
-          if (slot.status === 'QUEUED' || slot.status === 'DISCHARGING') {
+          if (!slot.loaded || slot.lockedOut || !slot.clipped) return;
+          if (slot.voltage >= 0.5) {
+            slot.targetServoAngle = 0;
+            slot.servoLocked = true;
+            slot.stageElapsedMs = 3600;
             slot.status = 'DISCHARGING';
             slot.mosfetState = 'DISCHARGING';
             slot.pwmDuty = 100;
@@ -1059,14 +1232,13 @@
           }
         });
 
-        updateStepIndicators(4, `<strong>Step 4 Active:</strong> ATmega2560 energized <strong>${activeCount} IRLZ44N MOSFETs</strong> routing energy to 2.5Ω 50W resistors. MLX90640 thermal array &amp; 12V cooling fans active.`);
-        logSerial(`STEP 4: Engaging ${activeCount} MOSFET channels -> 2.5Ω 50W load bank. MLX90640 monitoring <45°C.`, 'warn');
+        updateStepIndicators(4, `<strong>Step 4 Active:</strong> Micro-servos locked flat at 0°; ATmega2560 energized <strong>${activeCount} IRLZ44N MOSFETs</strong> routing energy to 2.5Ω 50W resistors.`);
+        logSerial(`STEP 4: Servos locked at 0°; engaging ${activeCount} MOSFET channels -> 2.5Ω 50W load bank.`, 'warn');
         updateAllViews();
       }
 
       // STEP 5: CONTINUOUS VOLTAGE MONITORING & ACTIVE REBOUND CONTROL (REVERSE VOLTAGE MODE)
       else if (step === 5) {
-        if (simState.currentStep < 4) executeStep(4);
         updateStepIndicators(5, '<strong>Step 5 Active:</strong> Continuous ADS1115 tracking. Cells reaching &lt;0.50V enter <strong>Reverse Voltage Mode (PWM micro-load)</strong> to eliminate voltage rebound.');
         logSerial('STEP 5: Active Rebound Control (PWM micro-load pulsing) enabled for <0.50V stabilization.', 'cyan');
       }
@@ -1075,31 +1247,27 @@
       else if (step === 6) {
         const dischargedCount = simState.slots.filter(s => s.status === 'DISCHARGED' || s.status === 'ALREADY_DISCHARGED').length;
         const defectiveCount = simState.slots.filter(s => s.status === 'DEFECTIVE').length;
-        updateStepIndicators(6, `<strong>Step 6 Complete:</strong> All telemetry logged to SQLite DB &amp; SIM7600 4G LTE SMS dispatched. Ready for manual unloading.`);
-        sendSmsAlert(`BATCH #ENV-2026-01 COMPLETE: ${dischargedCount} Deactivated (<0.5V), ${defectiveCount} Defective Isolated. Ready for unloading.`, 'normal');
+        updateStepIndicators(6, `<strong>Step 6 Complete:</strong> All active bays processed, logged to SQLite DB &amp; SIM7600 4G LTE SMS dispatched. System remains <strong>OPEN</strong> for next battery.`);
+        sendSmsAlert(`BATCH #ENV-2026-01 UPDATE: ${dischargedCount} Deactivated (<0.5V), ${defectiveCount} Defective Isolated. System OPEN for next cells.`, 'normal');
         updateAllViews();
       }
     }
 
-    function runFullAutoSequence() {
-      if (simState.emergencyStop || simState.watchdogTripped) return;
-      simState.autoRunning = true;
-      executeStep(1);
-      setTimeout(() => { if (simState.autoRunning) executeStep(2); }, 900);
-      setTimeout(() => { if (simState.autoRunning) executeStep(3); }, 1900);
-      setTimeout(() => { if (simState.autoRunning) executeStep(4); }, 2900);
-    }
-
     function resetBatch() {
-      simState.autoRunning = false;
       simState.emergencyStop = false;
       simState.watchdogTripped = false;
+      simState.servoSweeping = false;
+      document.getElementById('btn-servo-sweep').textContent = '↻ Revolve All Servos (0°↔180°)';
+      document.getElementById('servo-global-label').textContent = 'PCA9685 SERVOS: 0° REST';
       document.getElementById('safety-alert-banner').classList.add('hidden');
       document.getElementById('estop-button').classList.remove('engaged');
       document.getElementById('estop-status-text').textContent = 'ARMED';
       initSlots();
-      updateStepIndicators(0, 'Matrix unloaded and cleared. Click <strong>Step 01</strong> or <strong>Auto-Run Full 6-Step Sequence</strong> to start next batch.');
-      logSerial('OPERATOR ACTION: Matrix unloaded and reset for new batch.', 'info');
+      updateSystemPowerUI();
+      updateStepIndicators(0, simState.systemOpen
+        ? 'Matrix unloaded and micro-servos homed to 0°. <strong>System remains OPEN</strong> — insert next battery to auto-process.'
+        : 'Matrix unloaded and micro-servos homed to 0°. Click <strong>SYSTEM OPEN: AUTO-PROCESS ON</strong> to arm.');
+      logSerial('OPERATOR ACTION: Matrix unloaded and all 30 micro-servos homed to 0°.', 'info');
       updateAllViews();
     }
 
@@ -1108,87 +1276,176 @@
     }
 
     // =========================================================================
-    // 4. REAL-TIME PHYSICS SIMULATION LOOP (DISCHARGE, THERMAL & PWM REBOUND)
+    // 4. DETERMINISTIC 250ms REAL-TIME SIMULATION LOOP (STEPS 1 → 6 PIPELINE)
     // =========================================================================
     setInterval(() => {
       if (simState.emergencyStop || simState.watchdogTripped) return;
 
+      const dtMs = 250;
+      let anyScanning = false;
       let anyDischarging = false;
       let anyStabilizing = false;
+      let anyCompletedThisTick = false;
       let activeCurrentDraw = 0;
 
-      simState.slots.forEach(slot => {
-        if (!slot.loaded || slot.lockedOut || !slot.clipped) return;
+      const flashBadge = document.getElementById('vision-flash-badge');
 
-        // ACTIVE DISCHARGING THROUGH 2.5 OHM RESISTOR
-        if (slot.status === 'DISCHARGING') {
+      simState.slots.forEach(slot => {
+        if (!slot.loaded) return;
+
+        // Autonomous per-bay progression whenever systemOpen is armed
+        if (simState.systemOpen && !slot.lockedOut) {
+          // STAGE 1 (0.0s - 0.8s): CLAMPING
+          if (slot.status === 'LOADED' || slot.status === 'CLAMPING') {
+            slot.status = 'CLAMPING';
+            slot.stageElapsedMs += dtMs;
+            if (slot.stageElapsedMs >= 800) {
+              slot.status = 'SERVO_SCAN';
+              slot.targetServoAngle = 180;
+              simState.servoSweeping = false;
+              document.getElementById('btn-servo-sweep').textContent = '↻ Revolve All Servos (0°↔180°)';
+              updateStepIndicators(2, `<strong>Step 2 [Bay ${slot.label}]:</strong> Micro-servo revolving 0° → 180° under RPi Cam 3 for multi-angle CNN inspection...`);
+              logSerial(`REAL-TIME STEP 2 [Bay ${slot.label}]: Micro-servo revolving 0° → 180° for multi-angle CNN scan...`, 'cyan');
+            }
+          }
+          // STAGE 2 (0.8s - 2.6s): SERVO_SCAN (0° -> 180° -> 0° + CNN Defect Classification)
+          else if (slot.status === 'SERVO_SCAN') {
+            anyScanning = true;
+            slot.stageElapsedMs += dtMs;
+            // Halfway through scan (~1.7s), start homing cradle back from 180° to 0°
+            if (slot.stageElapsedMs >= 1700) {
+              slot.targetServoAngle = 0;
+            }
+            if (slot.stageElapsedMs >= 2600) {
+              slot.targetServoAngle = 0;
+              slot.visionChecked = true;
+              if (slot.defectType !== 'Normal') {
+                slot.lockedOut = true;
+                slot.status = 'DEFECTIVE';
+                slot.mosfetState = 'LOCKED_OUT';
+                anyCompletedThisTick = true;
+                updateStepIndicators(2, `<strong>Step 2 Alert [Bay ${slot.label}]:</strong> CNN detected <strong>${slot.defectType}</strong> during 180° servo scan. MOSFET locked out.`);
+                logSerial(`CNN LOCKOUT [Bay ${slot.label}]: Defect "${slot.defectType}" detected! Discharge circuit blocked.`, 'error');
+                sendSmsAlert(`DEFECT ISOLATED: Bay ${slot.label} (${slot.model}) flagged "${slot.defectType}" by CNN vision.`, 'critical');
+              } else {
+                slot.status = 'DIAGNOSTICS';
+                updateStepIndicators(3, `<strong>Step 3 [Bay ${slot.label}]:</strong> ADS1115 16-bit OCV (${slot.voltage.toFixed(2)}V) &amp; Load-Step IR (${slot.ir} mΩ) check...`);
+                logSerial(`REAL-TIME STEP 3 [Bay ${slot.label}]: Servo homed to 0°. Measuring OCV (${slot.voltage.toFixed(2)}V) & Load-Step IR (${slot.ir} mΩ)...`, 'cyan');
+              }
+            }
+          }
+          // STAGE 3 (2.6s - 3.6s): DIAGNOSTICS (ADS1115 OCV & Load-Step IR)
+          else if (slot.status === 'DIAGNOSTICS') {
+            slot.stageElapsedMs += dtMs;
+            if (slot.stageElapsedMs >= 3600) {
+              if (!slot.clipped) {
+                slot.status = 'NOT_SCANNED';
+                slot.voltage = 0;
+                slot.ir = 0;
+                anyCompletedThisTick = true;
+                logSerial(`DIAG [Bay ${slot.label}]: Clip misalignment -> Marked NOT SCANNED.`, 'warn');
+              } else if (slot.voltage < 0.50) {
+                slot.status = 'ALREADY_DISCHARGED';
+                slot.mosfetState = 'OFF';
+                anyCompletedThisTick = true;
+                logSerial(`REAL-TIME COMPLETE [Bay ${slot.label}]: OCV ${slot.voltage.toFixed(2)}V already <0.50V. Logged to SQLite.`, 'success');
+              } else {
+                slot.status = 'DISCHARGING';
+                slot.servoLocked = true;
+                slot.targetServoAngle = 0;
+                slot.mosfetState = 'DISCHARGING';
+                slot.pwmDuty = 100;
+                updateStepIndicators(4, `<strong>Step 4 Active [Bay ${slot.label}]:</strong> Servo locked at 0°; IRLZ44N MOSFET ON -> discharging into 2.5Ω 50W resistor.`);
+                logSerial(`REAL-TIME STEP 4 [Bay ${slot.label}]: Servo locked at 0°; MOSFET ON -> discharging ${slot.voltage.toFixed(2)}V into 2.5Ω load.`, 'warn');
+              }
+            }
+          }
+        }
+
+        // STAGE 4 (3.6s+): ACTIVE DRY-DISCHARGING THROUGH 2.5 OHM RESISTOR
+        if (!slot.lockedOut && slot.clipped && slot.status === 'DISCHARGING') {
           anyDischarging = true;
-          // Current I = V / 2.5 Ohm
+          slot.servoLocked = true;
+          slot.targetServoAngle = 0;
           const current = slot.voltage / 2.5;
           activeCurrentDraw += current;
 
-          // Voltage decay step scaled by simSpeed
-          const drop = (0.022 * current + 0.008) * (simState.simSpeed / 5);
-          slot.voltage = Math.max(0.46, +(slot.voltage - drop).toFixed(3));
+          // Smooth real-time decay visible at 1x, 5x, and 15x speeds
+          const speedFactor = simState.simSpeed === 1 ? 0.45 : (simState.simSpeed / 5);
+          const drop = (0.016 * current + 0.008) * speedFactor;
+          slot.voltage = Math.max(0.47, +(slot.voltage - drop).toFixed(3));
 
-          // Joule heating on cell & resistor bank (cooled by 12V fans)
-          const heatGain = (current * current * 0.14) * (simState.simSpeed / 5);
-          slot.temp = Math.min(43.2, +(slot.temp + heatGain - 0.12).toFixed(1));
+          const heatGain = (current * current * 0.09) * speedFactor;
+          slot.temp = Math.min(43.2, +(slot.temp + heatGain - 0.05).toFixed(1));
           if (slot.temp > slot.peakTemp) slot.peakTemp = slot.temp;
 
           slot.history.push(slot.voltage);
-          if (slot.history.length > 45) slot.history.shift();
+          if (slot.history.length > 50) slot.history.shift();
 
-          // Automatic 0.5V Cutoff -> Enter Reverse Voltage Mode (PWM Micro-Load)
+          // Automatic 0.50V Cutoff -> Enter Reverse Voltage Mode (PWM Micro-Load)
           if (slot.voltage <= 0.50) {
             slot.status = 'PWM_STABILIZING';
             slot.mosfetState = 'PWM_HOLD';
             slot.pwmDuty = 18;
-            slot.holdTicks = 0;
-            if (simState.currentStep === 4) {
-              updateStepIndicators(5, '<strong>Step 5 Active:</strong> Cells hitting &lt;0.50V automatically enter <strong>Reverse Voltage Mode (PWM pulsing)</strong> to prevent voltage rebound.');
-            }
-            logSerial(`CUTOFF [Bay ${slot.label}]: Reached ${slot.voltage.toFixed(2)}V (<0.5V) -> Entering PWM Reverse Voltage Mode.`, 'cyan');
+            slot.holdElapsedMs = 0;
+            updateStepIndicators(5, `<strong>Step 5 Active [Bay ${slot.label}]:</strong> Voltage &lt;0.50V — Reverse Voltage Mode (PWM micro-load) locking terminal recovery below 0.50V.`);
+            logSerial(`REAL-TIME STEP 5 [Bay ${slot.label}]: Reached ${slot.voltage.toFixed(2)}V (<0.5V) -> Entering PWM Reverse Voltage Mode.`, 'cyan');
           }
         }
-        // REVERSE VOLTAGE MODE (PWM MICRO-LOAD PREVENTING REBOUND ABOVE 0.5V)
-        else if (slot.status === 'PWM_STABILIZING') {
+        // STAGE 5 (2.5s hold): REVERSE VOLTAGE MODE (PWM MICRO-LOAD PREVENTING REBOUND ABOVE 0.5V)
+        else if (!slot.lockedOut && slot.clipped && slot.status === 'PWM_STABILIZING') {
           anyStabilizing = true;
-          slot.holdTicks = (slot.holdTicks || 0) + 1;
-          // Slight PWM ripple around 0.47V - 0.49V (strictly held below 0.50V)
-          const ripple = (Math.sin(slot.holdTicks * 0.9) * 0.008);
+          slot.holdElapsedMs += dtMs;
+          const tick = Math.floor(slot.holdElapsedMs / dtMs);
+          const ripple = Math.sin(tick * 0.9) * 0.008;
           slot.voltage = +(0.48 + ripple).toFixed(3);
-          slot.pwmDuty = Math.max(4, 18 - slot.holdTicks * 2);
-          slot.temp = Math.max(27.0, +(slot.temp - 0.25).toFixed(1));
+          slot.pwmDuty = Math.max(4, 18 - tick * 1.5);
+          slot.temp = Math.max(27.0, +(slot.temp - 0.15).toFixed(1));
 
           slot.history.push(slot.voltage);
-          if (slot.history.length > 45) slot.history.shift();
+          if (slot.history.length > 50) slot.history.shift();
 
-          if (slot.holdTicks >= 8) {
+          if (slot.holdElapsedMs >= 2500) {
             slot.status = 'DISCHARGED';
             slot.mosfetState = 'OFF';
+            slot.servoLocked = false;
             slot.pwmDuty = 0;
             slot.voltage = 0.48;
             slot.history.push(0.48);
-            logSerial(`VERIFIED [Bay ${slot.label}]: Voltage locked at 0.48V (No Rebound). Marked DISCHARGED (Green).`, 'success');
+            anyCompletedThisTick = true;
+            logSerial(`VERIFIED [Bay ${slot.label}]: Voltage locked at 0.48V (Zero Rebound). Marked DISCHARGED (Green).`, 'success');
           }
         }
         // COOLING WHEN IDLE / DISCHARGED
-        else if (slot.temp > 26.8) {
-          slot.temp = Math.max(26.8, +(slot.temp - 0.3).toFixed(1));
+        else if (slot.temp > 26.8 && slot.status !== 'THERMAL_TRIP') {
+          slot.temp = Math.max(26.8, +(slot.temp - 0.15).toFixed(1));
         }
       });
 
-      // Check if entire batch finished in Auto-Run mode
-      if (simState.autoRunning && simState.currentStep >= 4 && !anyDischarging && !anyStabilizing) {
-        const hasQueuedOrActive = simState.slots.some(s => s.status === 'QUEUED' || s.status === 'DISCHARGING' || s.status === 'PWM_STABILIZING');
-        if (!hasQueuedOrActive) {
-          simState.autoRunning = false;
+      // Update Vision Flash Badge & Servo Header Pill
+      if (flashBadge) {
+        if (anyScanning) flashBadge.classList.remove('hidden');
+        else flashBadge.classList.add('hidden');
+      }
+      if (!simState.servoSweeping) {
+        const servoPillLabel = document.getElementById('servo-global-label');
+        if (servoPillLabel) {
+          if (anyScanning) servoPillLabel.textContent = 'PCA9685 SERVOS: 180° CNN SCAN';
+          else if (anyDischarging || anyStabilizing) servoPillLabel.textContent = 'PCA9685 SERVOS: 0° LOCKED';
+          else servoPillLabel.textContent = 'PCA9685 SERVOS: 0° REST';
+        }
+      }
+
+      // STAGE 6: When all active cells finish, automatically log & send SIM7600 4G LTE SMS
+      if (anyCompletedThisTick && !anyScanning && !anyDischarging && !anyStabilizing) {
+        const hasPending = simState.slots.some(s =>
+          s.status === 'LOADED' || s.status === 'CLAMPING' || s.status === 'SERVO_SCAN' || s.status === 'DIAGNOSTICS' || s.status === 'QUEUED' || s.status === 'DISCHARGING' || s.status === 'PWM_STABILIZING'
+        );
+        if (!hasPending) {
           executeStep(6);
         }
       }
 
-      // Update Cooling Fan & Heatsink Indicators
       const fanDot = document.getElementById('fan-indicator-dot');
       const fanLabel = document.getElementById('fan-rpm-label');
       const hsLabel = document.getElementById('heatsink-temp-label');
@@ -1205,7 +1462,7 @@
       }
 
       updateAllViews();
-    }, 650);
+    }, 250);
 
     // =========================================================================
     // 5. FAULT INJECTION, THERMAL OVERRIDES, E-STOP & UART WATCHDOG
@@ -1213,7 +1470,16 @@
     function injectBayScenario(type) {
       const slot = simState.slots[simState.selectedSlotIndex];
       if (!slot.loaded) {
-        executeStep(1);
+        slot.model = document.getElementById('input-model').value;
+        slot.loaded = true;
+        slot.clipped = true;
+        slot.initialOcv = 3.85;
+        slot.voltage = 3.85;
+        slot.ir = 115;
+        slot.temp = 27.2;
+        slot.peakTemp = 27.2;
+        slot.history = [3.85];
+        refreshInputBayOptions();
       }
 
       if (type === 'swollen' || type === 'leaking') {
@@ -1253,7 +1519,7 @@
 
     function toggleEmergencyStop() {
       simState.emergencyStop = !simState.emergencyStop;
-      simState.autoRunning = false;
+      simState.servoSweeping = false;
       const btn = document.getElementById('estop-button');
       const banner = document.getElementById('safety-alert-banner');
       const msg = document.getElementById('safety-alert-message');
@@ -1262,15 +1528,16 @@
       if (simState.emergencyStop) {
         btn.classList.add('engaged');
         statusTxt.textContent = 'TRIPPED';
+        document.getElementById('servo-global-label').textContent = 'PCA9685 SERVOS: ISOLATED';
         banner.classList.remove('hidden');
-        msg.textContent = 'NORMALLY-CLOSED E-STOP ENGAGED: Hardware relay loop opened. All 30 MOSFET channels isolated immediately.';
+        msg.textContent = 'NORMALLY-CLOSED E-STOP ENGAGED: Hardware relay loop opened. All 30 MOSFET channels & PCA9685 servo rails isolated.';
         simState.slots.forEach(s => {
           if (s.status === 'DISCHARGING' || s.status === 'PWM_STABILIZING') {
             s.mosfetState = 'E-STOP ISOLATED';
           }
         });
-        logSerial('EMERGENCY STOP PRESSED: NC safety relay loop cut power to all MOSFET gate drivers.', 'error');
-        sendSmsAlert('EMERGENCY STOP TRIGGERED: Workstation halted by operator. All 30 discharge channels isolated.', 'critical');
+        logSerial('EMERGENCY STOP PRESSED: NC safety relay loop cut power to MOSFET gate drivers & PCA9685 servos.', 'error');
+        sendSmsAlert('EMERGENCY STOP TRIGGERED: Workstation halted by operator. All 30 discharge & servo channels isolated.', 'critical');
       } else {
         resetSafetyTrip();
       }
@@ -1279,7 +1546,7 @@
 
     function simulateWatchdogDrop() {
       simState.watchdogTripped = true;
-      simState.autoRunning = false;
+      simState.servoSweeping = false;
       const banner = document.getElementById('safety-alert-banner');
       const msg = document.getElementById('safety-alert-message');
       const uartPill = document.getElementById('uart-pill');
@@ -1304,11 +1571,12 @@
       document.getElementById('safety-alert-banner').classList.add('hidden');
       document.getElementById('estop-button').classList.remove('engaged');
       document.getElementById('estop-status-text').textContent = 'ARMED';
+      document.getElementById('servo-global-label').textContent = 'PCA9685 SERVOS: 0° REST';
 
       const uartPill = document.getElementById('uart-pill');
       uartPill.className = 'flex items-center gap-1.5 px-2.5 py-1 rounded bg-emerald-950/60 border border-emerald-700/50 text-emerald-300';
       uartPill.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span><span>UART 115200: OK</span>';
-      logSerial('SAFETY INTERLOCK RESET: Dual-tier heartbeat and NC E-Stop loop restored.', 'success');
+      logSerial('SAFETY INTERLOCK RESET: Dual-tier heartbeat, PCA9685 servo rail & NC E-Stop loop restored.', 'success');
       updateAllViews();
     }
 
@@ -1328,13 +1596,20 @@
         if (slot.status === 'DEFECTIVE' || slot.status === 'THERMAL_TRIP') defective++;
         if (slot.status === 'NOT_SCANNED') notScanned++;
 
-        // Styling per bay status
         let bg = 'bg-slate-900/90 border-slate-800 text-slate-400';
         let subText = 'EMPTY';
 
-        if (slot.status === 'LOADED') {
-          bg = 'bg-slate-800/90 border-cyan-700/60 text-cyan-200';
-          subText = `${slot.voltage.toFixed(2)}V`;
+        if (slot.status === 'LOADED' || slot.status === 'CLAMPING' || slot.status === 'SERVO_SCAN' || slot.status === 'DIAGNOSTICS') {
+          if (slot.status === 'SERVO_SCAN') {
+            bg = 'bg-indigo-950/80 border-indigo-400 text-indigo-200';
+            subText = `SCAN ${slot.voltage.toFixed(2)}V`;
+          } else if (slot.status === 'DIAGNOSTICS') {
+            bg = 'bg-sky-950/80 border-sky-400 text-sky-200';
+            subText = `IR ${slot.voltage.toFixed(2)}V`;
+          } else {
+            bg = 'bg-slate-800/90 border-cyan-700/60 text-cyan-200';
+            subText = `${slot.voltage.toFixed(2)}V`;
+          }
         } else if (slot.status === 'QUEUED') {
           bg = 'bg-sky-950/70 border-sky-500/70 text-sky-200';
           subText = `${slot.voltage.toFixed(2)}V`;
@@ -1366,7 +1641,7 @@
         btn.innerHTML = `
           <div class="flex items-center justify-between w-full">
             <span class="text-[10px] font-bold">${slot.label}</span>
-            <span class="text-[9px] opacity-75">${slot.loaded ? slot.temp.toFixed(0) + '°' : ''}</span>
+            <span class="text-[9px] text-indigo-300">${Math.round(slot.servoAngle)}°</span>
           </div>
           <div class="text-[10px] font-semibold truncate mt-1">${subText}</div>
         `;
@@ -1378,19 +1653,21 @@
       document.getElementById('count-discharged').textContent = discharged;
       document.getElementById('count-defective').textContent = defective;
       document.getElementById('count-notscanned').textContent = notScanned;
+      refreshInputBayOptions();
     }
 
     function updateSelectedSlotInspector() {
       const slot = simState.slots[simState.selectedSlotIndex];
       document.getElementById('insp-slot-title').textContent = `BAY ${slot.label} (CH ${String(slot.channel).padStart(2, '0')})`;
-      document.getElementById('insp-model').textContent = slot.loaded ? slot.model : 'No Cell Seated';
+      document.getElementById('insp-model').textContent = slot.loaded ? slot.model : 'Micro-Servo Cradle Ready';
       document.getElementById('insp-status-badge').textContent = slot.status;
       document.getElementById('insp-voltage').textContent = slot.loaded && slot.clipped ? `${slot.voltage.toFixed(3)} V` : '-- V';
       document.getElementById('insp-ir').textContent = slot.loaded && slot.clipped ? `${slot.ir} mΩ` : '-- mΩ';
       document.getElementById('insp-temp').textContent = slot.loaded ? `${slot.temp.toFixed(1)} °C` : '-- °C';
       document.getElementById('insp-mosfet').textContent = slot.mosfetState === 'PWM_HOLD'
-        ? `PWM HOLD (${slot.pwmDuty}% Duty)`
+        ? `PWM (${Math.round(slot.pwmDuty)}%)`
         : slot.mosfetState;
+      document.getElementById('insp-servo').textContent = slot.servoLocked ? '0° (LOCKED)' : `${Math.round(slot.servoAngle)}°`;
 
       drawDecayChart(slot);
     }
@@ -1402,7 +1679,6 @@
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      // Background grid
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 1;
       for (let y = 20; y < h; y += 25) {
@@ -1412,7 +1688,6 @@
         ctx.stroke();
       }
 
-      // 0.50V Safe Threshold Dashed Line
       const threshY = h - (0.5 / 4.4) * (h - 20) - 10;
       ctx.strokeStyle = '#10b981';
       ctx.setLineDash([4, 4]);
@@ -1433,7 +1708,6 @@
         return;
       }
 
-      // Draw Voltage Curve
       ctx.strokeStyle = slot.status === 'DISCHARGED' ? '#10b981' : (slot.status === 'PWM_STABILIZING' ? '#818cf8' : '#06b6d4');
       ctx.lineWidth = 2.2;
       ctx.beginPath();
@@ -1465,7 +1739,6 @@
           maxSlot = slot;
         }
 
-        // Map 25°C -> 60°C to Blue -> Cyan -> Green -> Yellow -> Red
         const norm = Math.max(0, Math.min(1, (t - 25) / 35));
         const hue = (1 - norm) * 240;
         ctx.fillStyle = `hsl(${hue}, 85%, 48%)`;
@@ -1494,7 +1767,7 @@
       tCtx.clearRect(0, 0, topCanvas.width, topCanvas.height);
       mCtx.clearRect(0, 0, mirCanvas.width, mirCanvas.height);
 
-      // Draw 5x6 Top-Down Bounding Boxes
+      // Left: 0° Flat Top-Down Capture
       const cw = topCanvas.width / 6;
       const ch = topCanvas.height / 5;
       simState.slots.forEach((slot, idx) => {
@@ -1512,7 +1785,7 @@
         tCtx.strokeRect(c * cw + 4, r * ch + 4, cw - 8, ch - 8);
       });
 
-      // Draw 45-Degree Side Profile Mirror (Thickness check for Swelling)
+      // Right: 90°–180° Servo-Revolved Side/Back Profile Inspection (Replaces 45° Mirror)
       mCtx.fillStyle = '#0f172a';
       mCtx.fillRect(0, 0, mirCanvas.width, mirCanvas.height);
       mCtx.strokeStyle = '#334155';
@@ -1526,7 +1799,7 @@
         if (!slot || !slot.loaded) continue;
         const isSwollen = slot.defectType === 'Swollen';
         const barH = isSwollen ? 34 : 14;
-        mCtx.fillStyle = isSwollen ? '#ef4444' : '#06b6d4';
+        mCtx.fillStyle = isSwollen ? '#ef4444' : '#818cf8';
         mCtx.fillRect(20 + i * 38, 130 - barH, 26, barH);
         mCtx.fillStyle = '#e2e8f0';
         mCtx.font = '8px JetBrains Mono';
@@ -1604,36 +1877,36 @@
     const ARCH_DATA = {
       rpi: {
         title: 'Raspberry Pi 4 Model B (8GB) — Master Processing Unit',
-        desc: 'Executes OpenCV image preprocessing, TensorFlow Lite MobileNetV2 CNN inference, PyQt5 7-inch HMI dashboard rendering, MLX90640 32×24 thermal map processing, SQLite logging, and SIM7600 4G LTE SMS alerts.',
+        desc: 'Executes OpenCV image preprocessing, TensorFlow Lite MobileNetV2 CNN inference across multi-angle servo frames, PyQt5 7-inch HMI dashboard rendering, MLX90640 32×24 thermal map processing, SQLite logging, and SIM7600 4G LTE SMS alerts.',
         specs: [
           ['Processor', 'Broadcom BCM2711 Quad-Core @ 1.5GHz'],
           ['OS & GUI', 'Raspberry Pi OS + Python PyQt5'],
           ['Master-Slave Bus', 'UART 115,200 baud (2s Watchdog)'],
           ['BOM Cost', '₱11,770.38']
         ],
-        tip: 'Keeping heavy computer vision and touchscreen rendering on the Raspberry Pi 4 prevents OS latency from interfering with safety-critical MOSFET switching on the ATmega2560.'
+        tip: 'Keeping heavy computer vision and touchscreen rendering on the Raspberry Pi 4 prevents OS latency from interfering with safety-critical MOSFET switching and PCA9685 servo interlocks on the ATmega2560.'
       },
       atmega: {
         title: 'ATmega2560 Microcontroller — Deterministic Low-Level Controller',
-        desc: 'Executes real-time ADS1115 voltage acquisition via TCA9548A I2C multiplexer, Load-Step IR pulsing, 30-channel IRLZ44N MOSFET gate control, Reverse Voltage Mode PWM rebound hold (<0.5V), and 2-second heartbeat watchdog fail-safe.',
+        desc: 'Executes real-time ADS1115 voltage acquisition via TCA9548A I2C multiplexer, dual PCA9685 30-channel micro-servo PWM control, Load-Step IR pulsing, 30-channel IRLZ44N MOSFET gate control, Reverse Voltage Mode PWM rebound hold (<0.5V), and 2-second heartbeat watchdog fail-safe.',
         specs: [
           ['Architecture', '8-bit AVR RISC @ 16 MHz'],
-          ['I/O Pins', '54 Digital I/O (15 PWM), 16 Analog'],
+          ['Servo Control', '2× PCA9685 16-Ch I2C PWM Boards'],
           ['Cutoff Speed', '< 1.0 second upon hitting 0.50V'],
           ['BOM Cost', '₱3,085.14']
         ],
-        tip: 'If the Raspberry Pi freezes or UART communication drops for >2 seconds, the ATmega2560 watchdog immediately turns off all 30 MOSFETs.'
+        tip: 'The ATmega2560 enforces a hardware-level software interlock ensuring all 30 micro-servos are locked flat at 0° before energizing any IRLZ44N discharge MOSFET.'
       },
       camera: {
-        title: 'Raspberry Pi Camera Module 3 + 45° Side-Profile Mirror',
-        desc: '12MP Sony IMX708 sensor under a 60-LED diffuse white ring light captures the entire 5×6 matrix in a single wide-field shot. A 45-degree first-surface mirror projects the battery side profile into the frame so the CNN can detect depth-based swelling.',
+        title: 'Raspberry Pi Camera Module 3 (12MP Overhead — No Mirror Needed)',
+        desc: '12MP Sony IMX708 sensor centered directly above the 5×6 matrix under a 60-LED diffuse white ring light. Because each battery slot revolves 0°↔180° via its dedicated micro-servo, the overhead camera captures top face, bottom face, and side swelling thickness directly without mirror distortion.',
         specs: [
           ['Resolution', '12 Megapixels (720p @ 30FPS inference)'],
           ['Defect Classes', 'Normal, Swollen, Punctured, Leaking'],
-          ['Accuracy Target', '>90% Overall, >=95% Defect Recall'],
+          ['Optics', 'Direct Overhead Axis (Mirror Eliminated)'],
           ['BOM Cost', '₱2,573.23 + ₱450 LED Ring']
         ],
-        tip: 'Why include a 45° mirror? A standard top-down 2D camera cannot reliably see battery thickness expansion (swelling). The mirror provides side-profile elevation in the same single shot!'
+        tip: 'Why eliminate the 45° mirror? Revolving each battery cradle directly under the camera eliminates mirror parallax, reflection glare, and alignment drift while exposing 360° of the pouch cell.'
       },
       thermal: {
         title: 'MLX90640 32×24 Infrared Thermal Camera Array',
@@ -1691,15 +1964,15 @@
         tip: 'Defense-in-depth safety: 45°C triggers software MOSFET cutoff via MLX90640, while 55°C triggers physical hardware cutoff via KSD9700 even if both microcontrollers crash.'
       },
       matrix: {
-        title: '5×6 PETG Registration Matrix & Copper Clips (30 Bays)',
-        desc: '3D-printed PETG matrix tray with metal fire barriers separating all 30 slots and spring-loaded nickel-plated copper clips that clamp onto exposed iPhone battery metal tabs.',
+        title: '5×6 Micro-Servo Matrix (30× SG90/MG90S + 2× PCA9685)',
+        desc: '3D-printed PETG revolving cradles driven by 30 micro-servos (1 per bay) via two daisy-chained PCA9685 16-channel I2C PWM controllers. Replaces the 45° side mirror with direct 0°↔180° rotational inspection.',
         specs: [
-          ['Capacity', '30 Spent iPhone Pouch Cells per Batch'],
-          ['Fire Containment', 'Metal Slot Dividers + 3mm Polycarbonate'],
-          ['Gas Venting', 'Dedicated Fume Extraction Fan & Duct'],
-          ['BOM Cost', '₱1,000 Clips + ₱1,200 Blast Shield']
+          ['Actuators', '30× SG90 / MG90S Micro-Servos'],
+          ['PWM Drivers', '2× PCA9685 16-Ch I2C (0x40, 0x41)'],
+          ['Fire Containment', 'Low-profile Slot Dividers + Polycarbonate'],
+          ['Servo Power', 'Isolated 5V 10A Buck Rail']
         ],
-        tip: 'Metal fire barriers between slots prevent cell-to-cell thermal runaway propagation, while the fume extraction duct safely vents toxic electrolyte gases.'
+        tip: 'Each micro-servo rotates its cell during Step 2 vision screening using flexible silicone-insulated 16 AWG clip loops, then returns to 0° flat rest before electrical discharge.'
       },
       sim7600: {
         title: 'SIM7600E-H 4G LTE Module (SMS Telemetry)',
@@ -1714,7 +1987,7 @@
       },
       hmi: {
         title: '7-Inch Capacitive Touchscreen HMI (1024×600)',
-        desc: 'Local operator interface running Python PyQt5, displaying live camera feed, 5×6 bay statuses, voltage decay curves, MLX90640 heat map, and batch counters.',
+        desc: 'Local operator interface running Python PyQt5, displaying live camera feed, 5×6 bay statuses, servo angles, voltage decay curves, MLX90640 heat map, and batch counters.',
         specs: [
           ['Display', '7" IPS Capacitive Touch (1024×600)'],
           ['Interface', 'HDMI Video + USB Touch'],
@@ -1750,11 +2023,11 @@
         desc: '24V 20A (480W) switching power supply with 220V AC Surge Protective Device (SPD), Normally-Closed E-Stop relay loop, and isolated buck converters (12V 10A & 5V 10A).',
         specs: [
           ['Main Supply', '24V DC, 20A (480W) Industrial PSU'],
-          ['Buck Rails', '12V (10A Fans) & 5V (10A Logic/LTE)'],
+          ['Buck Rails', '12V (10A Fans) & 5V (10A Logic/Servos)'],
           ['Fault Isolation', '220V SPD + NC E-Stop Safety Loop'],
-          ['Total System BOM', '₱57,587.15']
+          ['Servo Drive', '2× PCA9685 16-Ch PWM Controllers']
         ],
-        tip: 'High-current battery discharge paths are completely isolated from logic power rails to prevent electrical switching noise from corrupting 16-bit ADC readings.'
+        tip: 'High-current battery discharge paths and 30 micro-servo PWM rails are isolated from logic rails to prevent switching noise from corrupting 16-bit ADC readings.'
       }
     };
 
@@ -1772,10 +2045,11 @@
     }
 
     // =========================================================================
-    // 8. THREE.JS 3D CAD WORKSTATION DIGITAL TWIN (MATCHING FIGURE 3 DESIGN)
+    // 8. THREE.JS 3D CAD WORKSTATION DIGITAL TWIN (30× REVOLVING MICRO-SERVOS)
     // =========================================================================
     let scene, camera, renderer, workstationGroup;
     let slotMeshes = [];
+    let cradleGroups = [];
     let blastShieldMeshes = [];
     let fanBladeMeshes = [];
     let isDragging = false;
@@ -1810,7 +2084,6 @@
       dirLight2.position.set(-10, 6, -8);
       scene.add(dirLight2);
 
-      // Subtle CAD Grid Floor
       const gridHelper = new THREE.GridHelper(18, 18, 0x1e293b, 0x0f172a);
       gridHelper.position.y = -3.6;
       scene.add(gridHelper);
@@ -1820,7 +2093,6 @@
 
       buildCadAssembly();
 
-      // Mouse & Touch Orbit + Click Raycasting
       canvas.addEventListener('mousedown', e => {
         isDragging = true;
         prevMouse = { x: e.clientX, y: e.clientY };
@@ -1842,7 +2114,6 @@
         updateCameraPosition();
       }, { passive: false });
 
-      // Touch support
       canvas.addEventListener('touchstart', e => {
         if (e.touches.length === 1) {
           isDragging = true;
@@ -1885,6 +2156,8 @@
       const resistorMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7, roughness: 0.3 });
       const pcbGreenMat = new THREE.MeshStandardMaterial({ color: 0x059669, metalness: 0.3, roughness: 0.6 });
       const pcbBlueMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.3, roughness: 0.6 });
+      const servoBodyMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, metalness: 0.35, roughness: 0.45 });
+      const servoHornMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.2, roughness: 0.4 });
 
       // 1. 2020 T-SLOT ALUMINUM EXTRUSION BENCHTOP FRAME (W=5.2, H=7.0, D=4.4)
       const W = 5.2, H = 7.0, D = 4.4, T = 0.18;
@@ -1897,7 +2170,6 @@
         workstationGroup.add(post);
       });
 
-      // Horizontal Frame Rails at Bottom (-3.5), Mid Deck (-0.4), and Top (+3.5)
       [-3.4, -0.4, 3.4].forEach(y => {
         const frontRail = new THREE.Mesh(new THREE.BoxGeometry(W, T, T), aluMat);
         frontRail.position.set(0, y, D/2);
@@ -1910,12 +2182,11 @@
         workstationGroup.add(frontRail, backRail, leftRail, rightRail);
       });
 
-      // 2. LOWER COMPARTMENT (Y = -3.4 to -0.4): HEATSINK, 30x RESISTORS, RPi4, ATMEGA2560, COOLING FANS
+      // 2. LOWER COMPARTMENT (Y = -3.4 to -0.4): HEATSINK, 30x RESISTORS, RPi4, ATMEGA2560, PCA9685, COOLING FANS
       const lowerFloor = new THREE.Mesh(new THREE.BoxGeometry(W - 0.1, 0.12, D - 0.1), darkChassisMat);
       lowerFloor.position.set(0, -3.35, 0);
       workstationGroup.add(lowerFloor);
 
-      // Extruded Aluminum Heatsink + 30x 2.5 Ohm 50W Power Resistors
       const heatsink = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.35, 2.2), aluMat);
       heatsink.position.set(-0.5, -2.9, -0.4);
       workstationGroup.add(heatsink);
@@ -1928,14 +2199,15 @@
         }
       }
 
-      // Raspberry Pi 4 & ATmega2560 Boards in Lower Electronics Deck
+      // Raspberry Pi 4, ATmega2560 & Dual PCA9685 16-Ch Servo Driver Boards
       const rpiBoard = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.75), pcbGreenMat);
       rpiBoard.position.set(1.6, -2.7, 0.8);
       const megaBoard = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.12, 0.65), pcbBlueMat);
-      megaBoard.position.set(1.6, -2.7, -0.3);
-      workstationGroup.add(rpiBoard, megaBoard);
+      megaBoard.position.set(1.6, -2.7, -0.2);
+      const pcaBoard = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.12, 0.55), new THREE.MeshStandardMaterial({ color: 0x4f46e5 }));
+      pcaBoard.position.set(1.6, -2.7, -1.0);
+      workstationGroup.add(rpiBoard, megaBoard, pcaBoard);
 
-      // 2x Front-Left 12V Cooling Fans (Matching Figure 3 CAD)
       [-1.3, 0.2].forEach(fx => {
         const fanHousing = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.22), darkChassisMat);
         fanHousing.position.set(fx, -1.9, D/2 - 0.05);
@@ -1948,58 +2220,70 @@
         fanBladeMeshes.push(rotor);
       });
 
-      // 3. MIDDLE TIER (Y = -0.3): 5x6 PETG MATRIX TRAY, METAL FIRE BARRIERS & 30 iPHONE BATTERIES
+      // 3. MIDDLE TIER (Y = -0.3): 5x6 MATRIX WITH 30 INDIVIDUAL REVOLVING MICRO-SERVOS (NO MIRROR)
       const midDeck = new THREE.Mesh(new THREE.BoxGeometry(W - 0.15, 0.16, D - 0.15), darkChassisMat);
       midDeck.position.set(0, -0.32, 0);
       workstationGroup.add(midDeck);
 
       slotMeshes = [];
+      cradleGroups = [];
       for (let r = 0; r < 5; r++) {
-        // Metal Fire Barrier Divider between rows
-        const barrier = new THREE.Mesh(new THREE.BoxGeometry(4.2, 0.42, 0.04), aluMat);
-        barrier.position.set(-0.2, -0.05, -1.55 + r * 0.68);
+        // Low-profile fire barrier divider between rows (clears rotating servo cradles)
+        const barrier = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.24, 0.04), aluMat);
+        barrier.position.set(0, -0.14, -1.55 + r * 0.68);
         workstationGroup.add(barrier);
 
         for (let c = 0; c < 6; c++) {
           const idx = r * 6 + c;
-          const bx = -1.9 + c * 0.68;
+          const bx = -1.75 + c * 0.70;
           const bz = -1.25 + r * 0.68;
 
-          // PETG Bay Base
-          const bayBase = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, 0.48), darkChassisMat);
-          bayBase.position.set(bx, -0.18, bz);
-          workstationGroup.add(bayBase);
+          // Per-Slot SG90/MG90S Micro-Servo Body mounted at rear of slot
+          const servoMotor = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.18, 0.16), servoBodyMat);
+          servoMotor.position.set(bx, -0.15, bz - 0.22);
+          workstationGroup.add(servoMotor);
 
-          // Spring-Loaded Nickel-Plated Copper Clip
-          const clip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.12), copperMat);
-          clip.position.set(bx, -0.06, bz - 0.22);
-          workstationGroup.add(clip);
+          // White Servo Output Horn & Spindle Shaft
+          const servoHorn = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 10), servoHornMat);
+          servoHorn.rotation.x = Math.PI / 2;
+          servoHorn.position.set(bx, -0.09, bz - 0.12);
+          workstationGroup.add(servoHorn);
 
-          // iPhone Pouch Battery Mesh
+          // Revolving Cradle Group (Rotates around Z-axis spindle to flip/revolve battery 0° ↔ 180°)
+          const cradleGroup = new THREE.Group();
+          cradleGroup.position.set(bx, -0.06, bz + 0.02);
+
+          // PETG Revolving Cradle Tray
+          const bayBase = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.05, 0.40), darkChassisMat);
+          bayBase.position.set(0, -0.04, 0);
+          cradleGroup.add(bayBase);
+
+          // Spring-Loaded Nickel-Plated Copper Clip attached to cradle
+          const clip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.09), copperMat);
+          clip.position.set(0, 0.04, -0.18);
+          cradleGroup.add(clip);
+
+          // iPhone Pouch Battery Mesh seated inside the revolving cradle
           const batMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.4, roughness: 0.4 });
-          const batMesh = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.14, 0.36), batMat);
-          batMesh.position.set(bx, -0.06, bz + 0.02);
+          const batMesh = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.34), batMat);
+          batMesh.position.set(0, 0.04, 0.02);
           batMesh.userData = { slotIndex: idx };
-          workstationGroup.add(batMesh);
+          cradleGroup.add(batMesh);
+
+          workstationGroup.add(cradleGroup);
+          cradleGroups.push(cradleGroup);
           slotMeshes.push(batMesh);
         }
       }
 
-      // 45-Degree First-Surface Side-Profile Mirror alongside the 5x6 Matrix
-      const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, metalness: 0.95, roughness: 0.05 });
-      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.65, 3.3), mirrorMat);
-      mirror.position.set(2.15, 0.1, 0.1);
-      mirror.rotation.z = Math.PI / 4;
-      workstationGroup.add(mirror);
-
-      // 4. OVERHEAD VISION ARCH (Y = +2.8): RPi CAM 3 + 60-LED RING LIGHT + MLX90640 + FUME DUCT
+      // 4. OVERHEAD VISION ARCH (Y = +2.8): RPi CAM 3 CENTERED OVER MATRIX + 60-LED RING LIGHT + MLX90640
       const camHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.55, 16), darkChassisMat);
-      camHousing.position.set(-0.2, 2.75, 0.1);
+      camHousing.position.set(0, 2.75, 0.1);
       const ledRing = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.06, 12, 24), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
       ledRing.rotation.x = Math.PI / 2;
-      ledRing.position.set(-0.2, 2.46, 0.1);
+      ledRing.position.set(0, 2.46, 0.1);
       const thermalCam = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.32), pcbBlueMat);
-      thermalCam.position.set(0.45, 2.75, 0.1);
+      thermalCam.position.set(0.65, 2.75, 0.1);
       workstationGroup.add(camHousing, ledRing, thermalCam);
 
       // Fume Extraction Fan & Exhaust Duct (Top Rear)
@@ -2045,7 +2329,6 @@
         mesh.visible = slot.loaded;
         if (!slot.loaded) return;
 
-        // Swollen cell appears physically thicker in 3D CAD
         mesh.scale.y = slot.defectType === 'Swollen' ? 2.1 : 1.0;
 
         if (slot.status === 'DEFECTIVE' || slot.status === 'THERMAL_TRIP') {
@@ -2097,6 +2380,29 @@
 
     function animate3D() {
       requestAnimationFrame(animate3D);
+
+      // Update 30-channel micro-servo sweep & smooth cradle rotation
+      if (simState.servoSweeping && !simState.emergencyStop && !simState.watchdogTripped) {
+        simState.servoSweepPhase += 0.035;
+        simState.slots.forEach((slot, idx) => {
+          const rowWave = Math.floor(idx / 6) * 0.25;
+          slot.targetServoAngle = Math.round(((Math.sin(simState.servoSweepPhase - rowWave) + 1) / 2) * 180);
+        });
+      }
+
+      simState.slots.forEach((slot, idx) => {
+        const diff = slot.targetServoAngle - slot.servoAngle;
+        if (Math.abs(diff) > 0.4) {
+          slot.servoAngle += diff * 0.14;
+        } else {
+          slot.servoAngle = slot.targetServoAngle;
+        }
+        if (cradleGroups[idx]) {
+          // Revolve cradle around Z axis (roll/flip battery pouch cell for overhead camera)
+          cradleGroups[idx].rotation.z = (slot.servoAngle * Math.PI) / 180;
+        }
+      });
+
       const isCooling = simState.slots.some(s => s.status === 'DISCHARGING' || s.status === 'PWM_STABILIZING');
       if (isCooling && !simState.emergencyStop) {
         fanBladeMeshes.forEach(f => { f.rotation.y += 0.25; });
@@ -2119,6 +2425,8 @@
     window.onload = function () {
       initSlots();
       init3DWorkstation();
+      refreshInputBayOptions();
+      updateSystemPowerUI();
       updateAllViews();
     };
   </script>
